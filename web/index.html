@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epoch</title>
+<meta name="claude:search" content="Website and documentation for Epoch, an open-source SDK that gives AI agents tamper-evident, signed memory using the post-quantum SHRINCS hash-based signature scheme. Dark violet product page with a layered strata illustration, quickstart code, CLI reference, bundle format and an in-browser proof verifier.">
+<meta name="description" content="Permanent, tamper-evident memory for autonomous intelligence.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm, a little cosmic; credible to cryptographers, exciting to agent builders.
+   IDEA: geological strata / an archive of epochs: memories settle into sealed, signed layers.
+   PICTURE: isometric stack of glowing layers (the logo's form) with memories falling in and a seal ring.
+   COLOUR and TYPE: the brand's near-black + violet, one lilac accent; Michroma (wide, like the wordmark) + Inter + JetBrains Mono.
+   LAYOUT: full-bleed dark bands, nav to footer; hero picture large; docs as a ruled reference; verifier as a working tool. */
+:root{color-scheme:dark;--bg:#07060d;--bg2:#0e0c19;--line:#231f3a;--ink:#ece9f7;--mute:#a19cba;--v:#8b5cf6;--v2:#c4b5fd;--ok:#86efac;--bad:#fca5a5}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--v2)}h1,h2,h3{font-family:Michroma,Inter,sans-serif;font-weight:400;line-height:1.15;text-wrap:balance;margin:0 0 .5em}
+h2{font-size:clamp(24px,3.2vw,34px)}h3{font-size:16px;letter-spacing:.02em}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}.in{max-width:1180px;margin:0 auto}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}pre{overflow-x:auto;background:#0b0a14;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0;line-height:1.55}
+:not(pre)>code{background:#17142a;padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--v);background:var(--v);color:#fff;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border-color:#3a3460}.btn:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--v2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:rgba(7,6,13,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:22px;padding:10px max(5vw,16px);max-width:none;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:15px Michroma,sans-serif;letter-spacing:.18em;margin-right:auto}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav a.l{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}nav a.l:hover{color:var(--ink)}
+</style>
+<nav><div class="in">
+  <a class="brand" href="#top"><img src="assets/mark.png" alt="">EPOCH</a>
+  <a class="l" href="#how">How it works</a><a class="l" href="#docs">Docs</a><a class="l" href="#verify">Verify</a>
+  <a class="l" href="REPO_URL">GitHub</a>
+</div></nav>
+
+<style>
+.hero{background:radial-gradient(60% 70% at 72% 45%,#241a55 0%,transparent 70%),var(--bg);padding-top:clamp(32px,5vw,72px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(30px,4.4vw,50px)}.hero p.lead{font-size:19px;color:var(--mute);max-width:34em;margin:0 0 28px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}.hero .fine{margin-top:22px;font-size:14px;color:var(--mute)}
+.strata{width:100%;aspect-ratio:1/1;max-height:560px}
+.drop{animation:fall 3.6s cubic-bezier(.5,0,.6,1) infinite}.drop:nth-of-type(2){animation-delay:1.2s}.drop:nth-of-type(3){animation-delay:2.4s}
+@keyframes fall{0%{transform:translateY(-40px);opacity:0}15%{opacity:1}70%{transform:translateY(120px);opacity:1}85%,100%{transform:translateY(130px);opacity:0}}
+.seal{transform-origin:300px 300px;animation:spin 40s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:820px){.hero .in{grid-template-columns:1fr}.strata{max-height:400px;order:-1}}
+</style>
+<header class="hero band" id="top"><div class="in">
+  <div>
+    <h1>Memory your agent can prove.</h1>
+    <p class="lead">Epoch gives autonomous agents permanent, tamper-evident memory. Memories are sealed into signed layers with SHRINCS, a post-quantum hash-based signature scheme. Swap the model, the server or the runtime, and the history still verifies.</p>
+    <div class="cta"><a class="btn" href="#docs">Get started</a><a class="btn g" href="#verify">Verify a proof</a></div>
+    <p class="fine">Open source · Python 3.10+ · Alpha, built on a draft spec</p>
+  </div>
+  <svg class="strata" viewBox="0 0 600 600" role="img" aria-label="Memories falling into stacked, sealed layers">
+    <defs>
+      <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b3fd1"/></linearGradient>
+      <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c35a8"/><stop offset="1" stop-color="#1b1440"/></linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+      <g id="slab"><path d="M300 0 L470 95 L300 190 L130 95Z" fill="url(#top)" opacity=".92"/><path d="M130 95 L300 190 L300 212 L130 117Z" fill="url(#side)"/><path d="M470 95 L300 190 L300 212 L470 117Z" fill="#2a1f63"/><path d="M300 0 L470 95 L300 190 L130 95Z" fill="none" stroke="#d8ccff" stroke-opacity=".7" stroke-width="1.5"/></g>
+    </defs>
+    <ellipse cx="300" cy="470" rx="230" ry="60" fill="#6d4ff0" opacity=".25" filter="url(#glow)"/>
+    <g class="seal" opacity=".55"><circle cx="300" cy="300" r="262" fill="none" stroke="#8b5cf6" stroke-width="1.2" stroke-dasharray="2 9"/><circle cx="300" cy="300" r="282" fill="none" stroke="#c4b5fd" stroke-opacity=".35" stroke-width="1"/></g>
+    <use href="#slab" y="330" opacity=".45"/><use href="#slab" y="265" opacity=".7"/><use href="#slab" y="200"/>
+    <path d="M262 295c0-14 18-14 38 0s38 14 38 0-18-14-38 0-38 14-38 0z" fill="none" stroke="#f3eeff" stroke-width="5" stroke-linecap="round" transform="translate(0 0)"/>
+    <g><circle class="drop" cx="250" cy="120" r="7" fill="#e9e2ff"/><circle class="drop" cx="320" cy="90" r="5" fill="#c4b5fd"/><circle class="drop" cx="360" cy="130" r="6" fill="#e9e2ff"/></g>
+    <g font-family="JetBrains Mono,monospace" font-size="13" fill="#c4b5fd">
+      <text x="486" y="300">epoch 3 · qwen</text><text x="486" y="366">epoch 2 · llama</text><text x="486" y="432" opacity=".6">epoch 1 · gpt</text>
+    </g>
+  </svg>
+</div></header>
+
+<style>
+.why .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.why h3{color:var(--v2)}.why p{color:var(--mute);margin:0}
+.why .k{grid-column:1/-1}
+@media(max-width:760px){.why .in{grid-template-columns:1fr}}
+</style>
+<section class="why band" style="background:var(--bg2)"><div class="in">
+  <h2 class="k">Agents outlive their models. Their memory should too.</h2>
+  <div><h3>Identity is a key, not a model</h3><p>An agent's history is signed by its own key. Move from one LLM to another, redeploy on new hardware, change frameworks: every earlier memory stays verifiable by anyone, forever.</p></div>
+  <div><h3>Tampering shows</h3><p>Each memory commits to the one before it, and each checkpoint seals a batch under a Merkle root. Edit, delete or reorder one record and the audit fails at exactly that spot.</p></div>
+  <div><h3>Built for the long horizon</h3><p>Memories that matter may need to hold up for decades. SHRINCS rests only on SHA-256, the hash Bitcoin already trusts, so a future quantum computer doesn't break the seal.</p></div>
+</div></section>
+
+<style>
+.how .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:28px;border-top:1px solid var(--line)}
+.how .st{padding:24px 24px 24px 0;border-right:1px solid var(--line)}.how .st+.st{padding-left:24px}.how .st:last-child{border-right:0}
+.how .st b{display:block;font:13px "JetBrains Mono",monospace;color:var(--v);margin-bottom:8px}
+.how .st p{color:var(--mute);margin:0}
+@media(max-width:760px){.how .flow{grid-template-columns:1fr}.how .st,.how .st+.st{border-right:0;border-bottom:1px solid var(--line);padding:20px 0}}
+</style>
+<section class="how band" id="how"><div class="in">
+  <h2>Remember. Seal. Prove.</h2>
+  <p style="color:var(--mute);max-width:46em">Epoch signs checkpoints, not every memory. One SHRINCS signature covers thousands of records, which keeps signatures on the small stateful path for far longer.</p>
+  <div class="flow">
+    <div class="st"><b>remember()</b><h3>Append</h3><p>Each memory, decision or observation becomes a canonical JSON record with a sequence number, timestamp, the model that produced it, and the hash of the record before it.</p></div>
+    <div class="st"><b>checkpoint()</b><h3>Seal</h3><p>New records are hashed into a Merkle tree. The root, the range it covers and a link to the last checkpoint are signed with the agent's SHRINCS key, using store-then-sign state handling.</p></div>
+    <div class="st"><b>prove(seq)</b><h3>Prove</h3><p>Export one memory as a portable bundle: the record, its Merkle path and the signed checkpoint. Anyone can check it offline without seeing any other memory.</p></div>
+  </div>
+</div></section>
+
+<style>
+.docs{background:var(--bg2)}
+.docs .grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:12px}
+.toc{position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;gap:2px}.toc a{color:var(--mute);text-decoration:none;padding:6px 0;font-size:15px}.toc a:hover{color:var(--ink)}
+.doc h3{margin-top:40px;font-size:18px;color:var(--ink)}.doc h3:first-child{margin-top:0}.doc p,.doc li{color:#cbc6e0}.doc pre{margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}td code{white-space:nowrap}
+.warn{border-left:3px solid var(--v);padding:4px 0 4px 16px;color:#cbc6e0}
+@media(max-width:820px){.docs .grid{grid-template-columns:1fr}.toc{position:static;flex-direction:row;flex-wrap:wrap;gap:4px 16px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}}
+</style>
+<section class="docs band" id="docs"><div class="in">
+  <h2>Documentation</h2>
+  <div class="grid">
+    <div class="toc"><a href="#d-install">Install</a><a href="#d-quick">Quickstart</a><a href="#d-cli">CLI</a><a href="#d-api">Python API</a><a href="#d-bundle">Proof bundles</a><a href="#d-sec">Security model</a><a href="#d-status">Status</a></div>
+    <div class="doc">
+      <h3 id="d-install">Install</h3>
+      <pre><code>pip install "git+REPO_URL.git"</code></pre>
+      <p>No required dependencies: SHRINCS signing uses the vendored reference implementation from the SHRINCS working group's draft BIP. Install <code>cryptography</code> if you want the Ed25519 development backend.</p>
+
+      <h3 id="d-quick">Quickstart</h3>
+      <pre><code>from epoch import Ledger, verify_bundle
+
+mind = Ledger.create("./mind", agent_id="chronos-7")        # SHRINCS key by default
+mind.remember({"text": "User prefers concise answers"}, model="llama3.1:8b")
+mind.remember({"text": "Declined trade #4411"}, kind="decision", model="llama3.1:8b")
+mind.checkpoint()                                             # seal everything new
+
+# months later, on a different model and a different machine
+mind = Ledger("./mind")
+mind.remember({"text": "Moved to new host"}, kind="observation", model="qwen2.5:14b")
+mind.checkpoint()
+
+bundle = mind.prove(1)                                        # proof for one memory
+assert verify_bundle(bundle, trusted_public_key=mind.identity["public_key"])
+assert mind.audit().valid                                     # re-check the whole ledger</code></pre>
+
+      <h3 id="d-cli">CLI</h3>
+      <table class="stack"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><code>epoch init ./mind --agent ID</code></td><td>Create a ledger and agent key. Add <code>--scheme ed25519</code> for fast local development (not quantum-resistant).</td></tr>
+        <tr><td><code>epoch remember ./mind "text"</code></td><td>Append a memory. Options: <code>--kind</code> memory, knowledge, decision, observation or action; <code>--model</code>; <code>--json</code> to store structured content.</td></tr>
+        <tr><td><code>epoch checkpoint ./mind</code></td><td>Sign every record added since the last checkpoint.</td></tr>
+        <tr><td><code>epoch prove ./mind 3</code></td><td>Print a proof bundle for record 3.</td></tr>
+        <tr><td><code>epoch verify proof.json --key HEX</code></td><td>Check a bundle, pinned to a trusted agent key. Exit code 0 means valid.</td></tr>
+        <tr><td><code>epoch audit ./mind</code></td><td>Re-verify the hash chain, every Merkle root and every signature.</td></tr>
+      </tbody></table>
+
+      <h3 id="d-api">Python API</h3>
+      <table class="stack"><thead><tr><th>Call</th><th>Returns</th></tr></thead><tbody>
+        <tr><td><code>Ledger.create(path, agent_id, scheme)</code></td><td>New ledger. Scheme is <code>"shrincs"</code> (default) or <code>"ed25519"</code>.</td></tr>
+        <tr><td><code>ledger.remember(content, kind, model, env, tags)</code></td><td>A <code>Record</code>. Content is any JSON without floats; store decimals as strings.</td></tr>
+        <tr><td><code>ledger.checkpoint()</code></td><td>A signed <code>Checkpoint</code>, or <code>None</code> if nothing is new.</td></tr>
+        <tr><td><code>ledger.prove(seq)</code></td><td>A proof bundle (dict, JSON-ready).</td></tr>
+        <tr><td><code>verify_bundle(bundle, trusted_public_key)</code></td><td><code>BundleResult</code> with <code>.valid</code>, per-check results and the decoded record.</td></tr>
+        <tr><td><code>ledger.audit()</code></td><td><code>AuditReport</code>: validity, problems found, unsigned records, models seen.</td></tr>
+      </tbody></table>
+
+      <h3 id="d-bundle">Proof bundles</h3>
+      <p>A bundle carries exact bytes, base64-encoded, so verifiers in any language hash the same thing the signer did.</p>
+      <pre><code>{
+  "epoch_bundle": 1,
+  "record":     "&lt;base64 canonical JSON of the memory&gt;",
+  "leaf_index": 1,  "tree_size": 3,
+  "path":       ["&lt;hex sibling hash&gt;", ...],
+  "checkpoint": "&lt;base64 canonical JSON: agent, key, scheme, range, root, prev&gt;",
+  "signature":  "&lt;base64 signature over 'epoch/checkpoint/v1' + checkpoint&gt;"
+}</code></pre>
+      <p>Leaves are <code>SHA-256(0x00 ‖ record)</code> and nodes <code>SHA-256(0x01 ‖ left ‖ right)</code>, following RFC 6962. Checkpoints chain by hash, so a missing or reordered checkpoint is detected by <code>audit()</code>.</p>
+
+      <h3 id="d-sec">Security model</h3>
+      <ul>
+        <li><b>Pin the key.</b> A bundle proves "signed by the key inside it". Pass <code>trusted_public_key</code> from a source you trust, such as a registry, a DNS record or an on-chain commitment.</li>
+        <li><b>Protect state.</b> A SHRINCS key must never sign twice with the same counter. Epoch commits the counter to disk before signing, but an ordinary filesystem can be rolled back by backups or VM snapshots. Production deployments should back the counter with a TPM or secure element.</li>
+        <li><b>Graceful exhaustion.</b> After the stateful budget runs out (256 checkpoints with the default tree), Epoch falls back to SHRINCS's stateless path automatically: bigger signatures, no state required.</li>
+        <li><b>Unsigned tail.</b> Memories are tamper-evident only after a checkpoint. Checkpoint on a schedule, or after every high-stakes decision.</li>
+      </ul>
+
+      <h3 id="d-status">Status</h3>
+      <p class="warn">Alpha. SHRINCS is a draft specification still under review, and its reference implementation is slow pure Python and not constant-time. Treat Epoch as a research preview, not as production key management.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.ver .tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:20px}
+textarea,input{width:100%;background:#0b0a14;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.5 "JetBrains Mono",monospace}
+textarea{min-height:300px;resize:vertical}label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.res{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg2)}
+.verdict{font:22px Michroma,sans-serif;margin:0 0 14px}.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
+.chk{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.chk span:last-child{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.res pre{margin-top:14px;max-height:260px}
+@media(max-width:820px){.ver .tool{grid-template-columns:1fr}}
+</style>
+<section class="ver band" id="verify"><div class="in">
+  <h2>Verify a proof</h2>
+  <p style="color:var(--mute);max-width:46em">Paste a bundle from <code>epoch prove</code>. Everything runs in your browser. Merkle inclusion and Ed25519 signatures are checked here. SHRINCS signatures are checked with <code>epoch verify</code> until the JavaScript verifier ships.</p>
+  <div class="tool">
+    <div>
+      <label for="bundle">Proof bundle (JSON)</label>
+      <textarea id="bundle" spellcheck="false" placeholder='{"epoch_bundle": 1, ...}'></textarea>
+      <label for="key" style="margin-top:12px">Trusted agent public key (hex, optional)</label>
+      <input id="key" spellcheck="false" placeholder="a359f28e3c6325…">
+      <div class="row"><button class="btn" id="go">Verify</button><button class="btn g" id="ex">Load example</button></div>
+    </div>
+    <div class="res" id="out" aria-live="polite"><p class="verdict" style="color:var(--mute)">Waiting for a bundle</p><p style="color:var(--mute);margin:0">The example is a real bundle from a development ledger, agent <code>chronos-7</code>.</p></div>
+  </div>
+</div></section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:32px max(5vw,16px);color:var(--mute);font-size:14px}
+footer .in{display:flex;gap:16px 28px;flex-wrap:wrap;align-items:center}footer img{width:28px;height:28px;border-radius:6px}
+</style>
+<footer><div class="in">
+  <img src="assets/mark.png" alt=""><span>Epoch · MIT licensed</span>
+  <a href="REPO_URL">GitHub</a><a href="https://github.com/SHRINCS/shrincs-bip">SHRINCS spec</a><a href="https://eprint.iacr.org/2025/2203">Hash-based signatures for Bitcoin (paper)</a>
+</div></footer>
+
+<script>
+{
+const EXAMPLE = {"epoch_bundle": 1, "record": "eyJhZ2VudCI6ImNocm9ub3MtNyIsImNvbnRlbnQiOnsidGV4dCI6IlJlamVjdGVkIHRyYWRlICM0NDExOiBjb3VudGVycGFydHkgZmFpbGVkIEtZQy4ifSwia2luZCI6ImRlY2lzaW9uIiwibW9kZWwiOiJsbGFtYTMuMTo4YiIsInByZXYiOiIyMzI3MDg2Zjc5MWZmZDFkOTMwNTA3YjQ1YWJjY2YxNzVlNDBiYjU2NTYwMDM4NDU4MGIxYTRmNzhmMGU0ZjU2Iiwic2VxIjoxLCJ0c19tcyI6MTc5Njg4ODIzNzA0MCwidiI6MX0=", "leaf_index": 1, "tree_size": 3, "path": ["8053d8434fb291d2ab8f9b5cb7d8304ebe50de21cbc078ea346d8ee8cfa19783", "6da3681d78eba719d8577d37d0ac0cafb784591d1ac2e8e28d5a63d1740e17e1"], "checkpoint": "eyJhZ2VudCI6ImNocm9ub3MtNyIsImNvdW50IjozLCJmaXJzdF9zZXEiOjAsImluZGV4IjowLCJsYXN0X3JlY29yZCI6ImIyOWVlOTQ3ODIyOGM5NzI4MTc4ZGIwNGY2MGE4YmU3YTgzZmQ5NzFlMjE3OTU1YTVhOGZmOWJjMjM2MzVlMzQiLCJsYXN0X3NlcSI6MiwicHJldiI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJwdWJsaWNfa2V5IjoiYTM1OWYyOGUzYzYzMjU0M2MzMWFhNTM0YzlmZDE1NTM0YzY4ZjEyMzI4NjdiODcwYmZhMGYzYjczYzNhMzAwYyIsInJvb3QiOiIyZjg2NmIzZTZhNWJiMWY2ZDMxZDIzNzFiOTEyZGQ1MjQyZjA2N2YyN2QwNjNiZWNlMGZmNDA0YTY3ZTBjM2QwIiwic2NoZW1lIjoiZWQyNTUxOSIsInRzX21zIjoxNzk2ODg4MjM3MDQxLCJ2IjoxfQ==", "signature": "11ciC5P2VguuvTfdNbaeOFysRIvAMx7mYEj2IwKdEaiCANdmky7oo9myoV/AVsrguLuTc6DGtClrD2Zlrv71Dg=="};
+const CTX = new TextEncoder().encode("epoch/checkpoint/v1");
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = s => { if (!/^([0-9a-fA-F]{2})*$/.test(s)) throw new Error("bad hex"); return Uint8Array.from(s.match(/../g) || [], h => parseInt(h, 16)); };
+const toHex = u => [...u].map(b => b.toString(16).padStart(2, "0")).join("");
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const sha = async u => new Uint8Array(await crypto.subtle.digest("SHA-256", u));
+const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+async function inclusion(leaf, index, size, path, root) {
+  if (index < 0 || index >= size) return false;
+  let fn = index, sn = size - 1, r = leaf;
+  for (const p of path) {
+    if (sn === 0) return false;
+    if ((fn & 1) || fn === sn) {
+      r = await sha(cat([1], p, r));
+      if (!(fn & 1)) while (fn && !(fn & 1)) { fn >>= 1; sn >>= 1; }
+    } else r = await sha(cat([1], r, p));
+    fn >>= 1; sn >>= 1;
+  }
+  return sn === 0 && eq(r, root);
+}
+
+async function ed25519(pk, msg, sig) {
+  try {
+    const k = await crypto.subtle.importKey("raw", pk, { name: "Ed25519" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "Ed25519" }, k, sig, msg);
+  } catch (e) { return null; }
+}
+
+function render(verdict, cls, checks, record) {
+  const rows = checks.map(([n, v]) => `<div class="chk"><span>${esc(n)}</span><span style="color:${v === true ? "var(--ok)" : v === false ? "var(--bad)" : "var(--mute)"}">${v === true ? "pass" : v === false ? "fail" : esc(v)}</span></div>`).join("");
+  $("out").innerHTML = `<p class="verdict ${cls}">${esc(verdict)}</p>${rows}${record ? `<pre><code>${esc(JSON.stringify(record, null, 2))}</code></pre>` : ""}`;
+}
+
+async function run() {
+  let b, rec, cp, recRaw, cpRaw;
+  try {
+    b = JSON.parse($("bundle").value);
+    recRaw = b64(b.record); cpRaw = b64(b.checkpoint);
+    rec = JSON.parse(new TextDecoder().decode(recRaw)); cp = JSON.parse(new TextDecoder().decode(cpRaw));
+  } catch (e) { return render("Not a valid bundle", "bad", [["parse", e.message]], null); }
+  const checks = [];
+  checks.push(["Same agent in record and checkpoint", rec.agent === cp.agent]);
+  checks.push(["Record sits inside the checkpoint range", b.tree_size === cp.count && cp.first_seq + b.leaf_index === rec.seq]);
+  let inc = false;
+  try { inc = await inclusion(await sha(cat([0], recRaw)), b.leaf_index, b.tree_size, b.path.map(hex), hex(cp.root)); } catch (e) {}
+  checks.push(["Merkle inclusion", inc]);
+  let sig;
+  if (cp.scheme === "ed25519") {
+    const ok = await ed25519(hex(cp.public_key), cat(CTX, cpRaw), b64(b.signature));
+    sig = ok === null ? "browser lacks Ed25519" : ok;
+  } else sig = cp.scheme === "shrincs" ? "use epoch verify (SHRINCS)" : "unknown scheme";
+  checks.push([`Signature (${cp.scheme})`, sig]);
+  const key = $("key").value.trim().toLowerCase();
+  if (key) checks.push(["Signed by the trusted key", key === cp.public_key]);
+  const hard = checks.map(c => c[1]);
+  const anyFail = hard.includes(false), allPass = hard.every(v => v === true);
+  render(anyFail ? "Invalid" : allPass ? "Valid" : "Partly verified", anyFail ? "bad" : allPass ? "ok" : "", checks, rec);
+}
+
+$("go").addEventListener("click", run);
+$("ex").addEventListener("click", () => { $("bundle").value = JSON.stringify(EXAMPLE, null, 2); $("key").value = "a359f28e3c632543c31aa534c9fd15534c68f1232867b870bfa0f3b73c3a300c"; run(); });
+}
+</script>
+</body>
+</html>
