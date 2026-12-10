@@ -64,8 +64,19 @@ See [docs/concepts.md](docs/concepts.md), [docs/bundle-format.md](docs/bundle-fo
 
 | Scheme | Post-quantum | Notes |
 |---|---|---|
-| `shrincs` (default) | Yes | Stateful signatures under 1 KB for the first 256 checkpoints (default tree), then automatic fallback to larger stateless signatures. Reference implementation: slow. |
+| `shrincs` (default) | Yes | 660-byte signatures for the first 256 checkpoints (default tree), then automatic fallback to 5,777-byte stateless signatures. 48-byte public key. |
 | `ed25519` | No | Fast. For development and tests only. Needs `cryptography`. |
+
+Measured with the reference implementation (pure Python, one core):
+
+| Operation | Time | Size |
+|---|---|---|
+| Key generation (256-checkpoint tree) | ~1.2 s | 48 B public key |
+| Checkpoint signature, stateful path | ~0.4 s | 660 B |
+| Checkpoint signature, stateless fallback | ~4.8 s | 5,777 B |
+| Verification | < 0.05 s | |
+
+`examples/sample-bundle-shrincs.json` is a real SHRINCS-signed proof: `epoch verify examples/sample-bundle-shrincs.json`.
 
 ## Development
 

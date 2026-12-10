@@ -165,3 +165,16 @@ def test_cli_roundtrip(tmp_path, capsys):
     bf.write_text(bundle)
     assert main(["verify", str(bf)]) == 0
     assert main(["audit", d]) == 0
+
+
+@pytest.mark.skipif(SCHEME != "shrincs", reason="set EPOCH_TEST_SCHEME=shrincs")
+def test_shrincs_exhaustion_falls_back_to_stateless(tmp_path):
+    from epoch.signers import ShrincsSigner, verify_shrincs
+
+    sk, pk = ShrincsSigner.generate(bytes([1, 2]))  # balanced tree, 4 stateful leaves
+    signer = ShrincsSigner(sk, StateStore(tmp_path / "state.json"))
+    sigs = [signer.sign(b"checkpoint %d" % i) for i in range(6)]
+    assert [len(s) < 1000 for s in sigs] == [True] * 4 + [False] * 2
+    assert all(verify_shrincs(pk, b"checkpoint %d" % i, s) for i, s in enumerate(sigs))
+    assert not verify_shrincs(pk, b"checkpoint 9", sigs[0])
+    assert StateStore(tmp_path / "state.json").read() == {"next": 4, "exhausted": True}

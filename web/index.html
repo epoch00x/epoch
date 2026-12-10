@@ -102,7 +102,7 @@ nav a.l{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}nav
 </style>
 <section class="how band" id="how"><div class="in">
   <h2>Remember. Seal. Prove.</h2>
-  <p style="color:var(--mute);max-width:46em">Epoch signs checkpoints, not every memory. One SHRINCS signature covers thousands of records, which keeps signatures on the small stateful path for far longer.</p>
+  <p style="color:var(--mute);max-width:46em">Epoch signs checkpoints, not every memory. One SHRINCS signature covers thousands of records: <b style="color:var(--ink)">660 bytes</b> each for the first 256 checkpoints, then an automatic stateless fallback at 5,777 bytes. Public keys are 48 bytes, and verification takes milliseconds.</p>
   <div class="flow">
     <div class="st"><b>remember()</b><h3>Append</h3><p>Each memory, decision or observation becomes a canonical JSON record with a sequence number, timestamp, the model that produced it, and the hash of the record before it.</p></div>
     <div class="st"><b>checkpoint()</b><h3>Seal</h3><p>New records are hashed into a Merkle tree. The root, the range it covers and a link to the last checkpoint are signed with the agent's SHRINCS key, using store-then-sign state handling.</p></div>
