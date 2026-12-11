@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epoch Playground</title>
+<meta name="claude:search" content="Epoch Playground: a live browser app where you create an AI agent with signed, tamper-evident memory, chat with it using your own OpenAI, Anthropic, OpenRouter or local Ollama key, seal memories with Ed25519 signatures, tamper with them to see audits fail, and export proofs. Dark violet three-panel app with setup, chat and memory ledger.">
+<meta name="description" content="Give your AI agent a memory it can prove. Bring your own API key.">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool, calm and exact. IDEA: a lab bench: setup on the left, the agent in the middle, its sealed ledger on the right.
+   PICTURE: the live ledger itself, records stacking with seal states. COLOUR/TYPE: Epoch near-black + violet, mint for verified, rose for tampered; Michroma, Inter, JetBrains Mono.
+   LAYOUT: three panels at desktop, tabbed below 1100px. */
+:root{color-scheme:dark;--bg:#07060d;--bg2:#0e0c19;--bg3:#0b0a14;--line:#231f3a;--line2:#3a3460;--ink:#ece9f7;--mute:#a19cba;--dim:#6f6990;--v:#8b5cf6;--v2:#c4b5fd;--ok:#86efac;--bad:#fca5a5;--warn:#fcd34d}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+a{color:var(--v2)}button,input,select,textarea{font:inherit;color:inherit}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--v);background:var(--v);color:#fff;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--line2)}.btn.s{min-height:32px;padding:0 12px;font-size:13px}.btn.danger{border-color:#7f1d1d;color:var(--bad);background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--v2);outline-offset:2px}
+input[type=text],input[type=password],input[type=url],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+label.f{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:18px;padding:10px max(3vw,14px);border-bottom:1px solid var(--line);background:rgba(7,6,13,.9);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:14px Michroma,sans-serif;letter-spacing:.18em}
+.brand img{width:30px;height:30px;border-radius:7px}
+.brand small{font:12px Inter,sans-serif;letter-spacing:0;color:var(--v2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px}
+.top nav{margin-left:auto;display:flex;gap:18px}.top nav a{color:var(--mute);text-decoration:none;font-size:14px}.top nav a:hover{color:var(--ink)}
+.status{display:flex;gap:8px;flex-wrap:wrap;padding:10px max(3vw,14px);border-bottom:1px solid var(--line);background:var(--bg2)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mute);white-space:nowrap}
+.pill b{color:var(--ink);font-weight:500}.pill.ok{border-color:#1f5134;color:var(--ok)}.pill.bad{border-color:#6b2121;color:var(--bad)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.tabs{display:none;gap:6px;padding:8px max(3vw,14px);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg2);border-color:var(--v);color:var(--v2)}
+</style>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/mark.png" alt="">EPOCH <small>Playground</small></a>
+  <nav><a href="../#how">How it works</a><a href="../#docs">Docs</a><a href="../#verify">Verify</a><a href="https://github.com/epoch00x/epoch">GitHub</a></nav>
+</header>
+<div class="status" id="status"></div>
+<div class="tabs" role="tablist"><button data-tab="setup" role="tab">Setup</button><button data-tab="chat" role="tab" aria-selected="true">Chat</button><button data-tab="ledger" role="tab">Memory</button></div>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr) 420px;min-height:0}
+.panel{border-right:1px solid var(--line);overflow:auto;padding:18px}.panel:last-child{border-right:0}
+.panel h2{font:13px Michroma,sans-serif;letter-spacing:.12em;color:var(--v2);margin:0 0 4px;text-transform:uppercase}
+.panel .sub{color:var(--dim);font-size:13px;margin:0 0 6px}
+.note{font-size:12.5px;color:var(--mute);background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mute);cursor:pointer}.chk input{margin-top:3px;accent-color:var(--v);width:16px;height:16px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.keyline{display:flex;gap:8px;align-items:center;margin-top:6px}.keyline code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--v2)}
+@media(max-width:1100px){main{grid-template-columns:1fr}.panel{border-right:0;display:none}.panel.on{display:block}.tabs{display:flex}}
+</style>
+<main>
+<section class="panel" id="p-setup" aria-label="Setup">
+  <h2>Agent</h2>
+  <p class="sub">Its identity is a signing key, not a model.</p>
+  <label class="f" for="agentName">Name</label>
+  <input type="text" id="agentName" maxlength="40">
+  <label class="f">Public key</label>
+  <div class="keyline"><code id="pubkey">…</code><button class="btn g s" id="copyKey">Copy</button></div>
+
+  <hr>
+  <h2>Brain</h2>
+  <p class="sub">Plug in your own model. Swap it any time; memory stays.</p>
+  <label class="f" for="provider">Provider</label>
+  <select id="provider">
+    <option value="demo">Demo agent (no key needed)</option>
+    <option value="openai">OpenAI</option>
+    <option value="anthropic">Anthropic</option>
+    <option value="openrouter">OpenRouter</option>
+    <option value="custom">OpenAI-compatible (Groq, Together, LM Studio…)</option>
+    <option value="ollama">Ollama on this computer</option>
+  </select>
+  <div id="brainFields">
+    <label class="f" for="model">Model</label>
+    <input type="text" id="model" list="models" spellcheck="false" autocomplete="off"><datalist id="models"></datalist>
+    <div id="urlWrap"><label class="f" for="baseUrl">Base URL</label><input type="url" id="baseUrl" spellcheck="false"></div>
+    <div id="keyWrap"><label class="f" for="apiKey">API key</label><input type="password" id="apiKey" spellcheck="false" autocomplete="off" placeholder="Paste your key">
+    <label class="chk"><input type="checkbox" id="rememberKey">Keep my key in this browser</label></div>
+  </div>
+  <p class="note" id="brainNote"></p>
+
+  <hr>
+  <h2>Options</h2>
+  <label class="chk"><input type="checkbox" id="autoSeal" checked>Seal memories after every reply</label>
+  <label class="chk"><input type="checkbox" id="autoRemember" checked>Let the agent save what it learns</label>
+  <p class="note">The agent only reads memories that pass verification. Tampered ones are dropped from its context automatically.</p>
+
+  <hr>
+  <h2>Data</h2>
+  <div class="row"><button class="btn g s" id="exportBtn">Export ledger</button><label class="btn g s" for="importFile">Import</label><input type="file" id="importFile" accept="application/json" hidden></div>
+  <div class="row"><button class="btn danger s" id="resetBtn">New agent</button></div>
+  <p class="note">Everything lives in this browser. Epoch has no server: your key goes straight to your provider. For production agents, use the <a href="https://github.com/epoch00x/epoch">Python SDK</a>.</p>
+</section>
+
+<style>
+#p-chat{display:flex;flex-direction:column;padding:0}
+.msgs{flex:1;overflow:auto;padding:20px clamp(14px,3vw,32px);display:flex;flex-direction:column;gap:14px}
+.msg{max-width:760px;padding:12px 16px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:#2a1f63;border:1px solid #3d2e8a}
+.msg.a{align-self:flex-start;background:var(--bg2);border:1px solid var(--line)}
+.msg.sys{align-self:center;background:transparent;border:1px dashed var(--line2);color:var(--mute);font-size:13px;text-align:center}
+.msg.err{align-self:flex-start;border:1px solid #6b2121;color:var(--bad);background:#1a0b0f}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;white-space:normal}
+.tag{font-size:12px;border:1px solid var(--line2);border-radius:999px;padding:2px 9px;color:var(--v2)}
+.tag.m{color:var(--mute);border-color:var(--line)}
+.empty{margin:auto;max-width:560px;text-align:center;color:var(--mute)}
+.empty h1{font:400 clamp(22px,3vw,30px)/1.2 Michroma,sans-serif;color:var(--ink);margin:0 0 12px}
+.sugg{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+.sugg button{text-align:left;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;font-size:14px}
+.sugg button:hover{border-color:var(--v)}
+.composer{border-top:1px solid var(--line);padding:14px clamp(14px,3vw,32px);display:flex;gap:10px;align-items:flex-end;background:var(--bg)}
+.composer textarea{min-height:48px;max-height:180px;resize:none}
+.typing{color:var(--mute);font-size:13px;padding:0 clamp(14px,3vw,32px) 6px}
+</style>
+<section class="panel on" id="p-chat" aria-label="Chat">
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="typing" id="typing" hidden>Thinking…</div>
+  <form class="composer" id="composer">
+    <textarea id="input" rows="1" placeholder="Talk to your agent…" aria-label="Message"></textarea>
+    <button class="btn" id="send" type="submit">Send</button>
+  </form>
+</section>
+
+<style>
+.lhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.audit{border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px;border:1px solid var(--line)}
+.audit.ok{border-color:#1f5134;background:#08150e;color:var(--ok)}.audit.bad{border-color:#6b2121;background:#1a0b0f;color:var(--bad)}
+.audit ul{margin:6px 0 0;padding-left:18px}
+.rec{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg2)}
+.rec.untrusted{border-color:#6b2121;background:#140a0e}.rec.superseded .txt{text-decoration:line-through;color:var(--dim)}
+.rtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.rtop .seq{font-family:"JetBrains Mono",monospace;color:var(--ink)}
+.kind{border-radius:999px;padding:1px 8px;border:1px solid var(--line2);color:var(--v2)}
+.st{margin-left:auto;white-space:nowrap}.st.ok{color:var(--ok)}.st.pend{color:var(--warn)}.st.bad{color:var(--bad)}
+.txt{margin:8px 0;overflow-wrap:anywhere}
+.ract{display:flex;gap:6px;flex-wrap:wrap}
+.tam{display:flex;gap:6px;margin-top:8px}.tam input{font-size:14px;padding:6px 10px}
+.lempty{color:var(--dim);font-size:14px;text-align:center;padding:30px 10px}
+</style>
+<section class="panel" id="p-ledger" aria-label="Memory ledger">
+  <h2>Memory ledger</h2>
+  <p class="sub">Append-only. Hash-chained. Sealed with the agent's key.</p>
+  <div class="lhead"><button class="btn s" id="sealBtn">Seal now</button><button class="btn g s" id="auditBtn">Run audit</button></div>
+  <div id="auditBox"></div>
+  <div id="ledger"></div>
+</section>
+</main>
+
+<style>
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:22px;width:min(680px,94vw);max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{font:400 18px Michroma,sans-serif;margin:0 0 10px}
+dialog pre{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:38vh;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+.chkrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b1535;border:1px solid var(--line2);padding:10px 16px;border-radius:999px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<dialog id="proofDlg"><h3 id="proofTitle">Proof</h3><p style="color:var(--mute);font-size:14px;margin:0 0 10px">A portable proof of one memory. Anyone can check it on the <a href="../#verify">website verifier</a> or with <code>epoch verify</code>, without seeing any other memory.</p><div id="proofChecks"></div><pre id="proofJson"></pre><div class="row"><button class="btn s" id="proofCopy">Copy</button><button class="btn g s" id="proofDl">Download</button><button class="btn g s" id="proofClose">Close</button></div></dialog>
+<dialog id="confirmDlg"><h3>Start a new agent?</h3><p style="color:var(--mute)">This deletes the current agent's key, memories and chat from this browser. Export the ledger first if you want to keep it.</p><div class="row"><button class="btn danger s" id="confirmYes">Delete and start over</button><button class="btn g s" id="confirmNo">Cancel</button></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { Ledger, KINDS, verifyBundle, canonical, ed25519Supported } from "./epoch.js";
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dec = new TextDecoder();
+const STORE = "epoch.playground.v1";
+const PROVIDERS = {
+  demo: { label: "Demo agent", models: ["epoch-demo"], key: false, url: false, note: "A built-in scripted agent so you can try Epoch without a key. Pick a real provider for real conversations." },
+  openai: { label: "OpenAI", models: ["gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini"], key: true, url: false, base: "https://api.openai.com/v1", note: "Calls api.openai.com straight from your browser with your key." },
+  anthropic: { label: "Anthropic", models: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"], key: true, url: false, note: "Calls api.anthropic.com straight from your browser with your key." },
+  openrouter: { label: "OpenRouter", models: ["openrouter/auto", "meta-llama/llama-3.1-70b-instruct", "deepseek/deepseek-chat"], key: true, url: false, base: "https://openrouter.ai/api/v1", note: "One key, hundreds of models. Calls openrouter.ai from your browser." },
+  custom: { label: "OpenAI-compatible", models: [], key: true, url: true, base: "", note: "Any /chat/completions endpoint that allows browser requests. Enter the base URL ending in /v1." },
+  ollama: { label: "Ollama", models: ["llama3.1:8b", "qwen2.5:14b", "mistral"], key: false, url: true, base: "http://localhost:11434", note: "Runs on your own machine. Start Ollama with OLLAMA_ORIGINS=" + location.origin + " so this page can reach it." },
+};
+
+let S = null;          // persisted state
+let L = null;          // Ledger
+let sessionKey = "";   // API key kept only in memory unless the user opts in
+let lastAudit = null;
+let busy = false;
+
+// ------------------------------------------------------------ storage
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify({ ...S, ledger: L.state })); } catch {}
+}
+function loadKey() {
+  try { return localStorage.getItem(STORE + ".key." + S.settings.provider) || ""; } catch { return ""; }
+}
+function storeKey(v) {
+  try {
+    const k = STORE + ".key." + S.settings.provider;
+    if (S.settings.rememberKey && v) localStorage.setItem(k, v); else localStorage.removeItem(k);
+  } catch {}
+}
+
+async function init() {
+  if (!ed25519Supported()) { fatal("This browser can't create Ed25519 keys. Use a recent Chrome, Edge, Firefox or Safari."); return; }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE) || "null"); } catch {}
+  if (saved?.ledger) {
+    S = saved; L = new Ledger(saved.ledger);
+  } else {
+    try { L = await Ledger.create("my-agent"); } catch { fatal("This browser can't create Ed25519 keys. Use a recent Chrome, Edge, Firefox or Safari."); return; }
+    S = { chat: [], tampered: {}, settings: { provider: "demo", model: "epoch-demo", baseUrl: "", rememberKey: false, autoSeal: true, autoRemember: true }, lastBrain: null };
+  }
+  S.settings ||= {}; S.tampered ||= {}; S.chat ||= [];
+  sessionKey = loadKey();
+  bindSettings();
+  await refresh();
+  renderChat();
+}
+
+function fatal(msg) { $("msgs").innerHTML = `<div class="msg err">${esc(msg)}</div>`; $("send").disabled = true; }
+
+// ------------------------------------------------------------ settings UI
+function bindSettings() {
+  $("agentName").value = L.agent;
+  $("agentName").disabled = L.state.records.length > 0;
+  $("agentName").title = L.state.records.length ? "The name is fixed once the agent has memories." : "";
+  $("agentName").addEventListener("change", e => {
+    const v = e.target.value.trim().replace(/\s+/g, "-").slice(0, 40) || "my-agent";
+    if (L.state.records.length) return;
+    L.state.identity.agent = v; e.target.value = v; save(); refresh();
+  });
+  $("copyKey").onclick = () => copy(L.publicKey, "Public key copied");
+  $("provider").value = S.settings.provider;
+  $("provider").onchange = e => {
+    S.settings.provider = e.target.value;
+    const P = PROVIDERS[S.settings.provider];
+    S.settings.model = P.models[0] || "";
+    S.settings.baseUrl = P.base || "";
+    sessionKey = loadKey();
+    syncBrain(); save(); renderStatus();
+  };
+  $("model").oninput = e => { S.settings.model = e.target.value.trim(); save(); renderStatus(); };
+  $("baseUrl").oninput = e => { S.settings.baseUrl = e.target.value.trim(); save(); };
+  $("apiKey").oninput = e => { sessionKey = e.target.value.trim(); storeKey(sessionKey); renderStatus(); };
+  $("rememberKey").onchange = e => { S.settings.rememberKey = e.target.checked; storeKey(sessionKey); save(); };
+  $("autoSeal").checked = S.settings.autoSeal !== false;
+  $("autoSeal").onchange = e => { S.settings.autoSeal = e.target.checked; save(); };
+  $("autoRemember").checked = S.settings.autoRemember !== false;
+  $("autoRemember").onchange = e => { S.settings.autoRemember = e.target.checked; save(); };
+  $("exportBtn").onclick = exportLedger;
+  $("importFile").onchange = importLedger;
+  $("resetBtn").onclick = () => $("confirmDlg").showModal();
+  $("confirmNo").onclick = () => $("confirmDlg").close();
+  $("confirmYes").onclick = resetAgent;
+  $("sealBtn").onclick = async () => { const cp = await L.checkpoint(); save(); await refresh(); toast(cp ? `Sealed memories #${cp.first_seq}–#${cp.last_seq}` : "Nothing new to seal"); };
+  $("auditBtn").onclick = async () => { await refresh(true); toast(lastAudit.valid ? "Audit passed" : "Audit found tampering"); };
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  syncBrain();
+}
+
+function syncBrain() {
+  const P = PROVIDERS[S.settings.provider] || PROVIDERS.demo;
+  $("provider").value = S.settings.provider;
+  $("model").value = S.settings.model || P.models[0] || "";
+  $("models").innerHTML = P.models.map(m => `<option value="${esc(m)}">`).join("");
+  $("brainFields").hidden = S.settings.provider === "demo";
+  $("urlWrap").hidden = !P.url;
+  $("baseUrl").value = S.settings.baseUrl || P.base || "";
+  $("baseUrl").placeholder = S.settings.provider === "ollama" ? "http://localhost:11434" : "https://api.example.com/v1";
+  $("keyWrap").hidden = !P.key;
+  $("apiKey").value = sessionKey;
+  $("rememberKey").checked = !!S.settings.rememberKey;
+  $("brainNote").textContent = P.note + (P.key ? " Your key never touches an Epoch server: there isn't one." : "");
+}
+
+function showTab(t) {
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  ["setup", "chat", "ledger"].forEach(n => $("p-" + n).classList.toggle("on", n === t));
+}
+
+// ------------------------------------------------------------ rendering
+async function refresh(showAudit) {
+  lastAudit = await L.audit();
+  renderStatus(); renderLedger(); renderAudit(showAudit);
+}
+
+function brainLabel() {
+  const P = PROVIDERS[S.settings.provider] || PROVIDERS.demo;
+  return S.settings.provider === "demo" ? "demo" : `${S.settings.model || "no model"}`;
+}
+
+function renderStatus() {
+  const a = lastAudit;
+  const pills = [
+    `<span class="pill">Agent <b>${esc(L.agent)}</b></span>`,
+    `<span class="pill">Brain <b>${esc(brainLabel())}</b></span>`,
+    `<span class="pill">Memories <b>${a.records}</b></span>`,
+    `<span class="pill">Sealed <b>${a.sealedUpTo}</b>${a.unsigned ? ` · ${a.unsigned} unsealed` : ""}</span>`,
+    a.valid ? `<span class="pill ok"><span class="dot"></span>Ledger intact</span>` : `<span class="pill bad"><span class="dot"></span>Tampering detected</span>`,
+  ];
+  if (a.models.length > 1) pills.push(`<span class="pill">Models used <b>${a.models.length}</b></span>`);
+  $("status").innerHTML = pills.join("");
+  $("pubkey").textContent = L.publicKey;
+  $("sealBtn").textContent = a.unsigned ? `Seal ${a.unsigned} memor${a.unsigned === 1 ? "y" : "ies"}` : "Seal now";
+  $("sealBtn").disabled = !a.unsigned;
+}
+
+function supersededSet(recs, untrusted) {
+  const s = new Set();
+  recs.forEach(r => { const sup = r.data.content?.supersedes; if (Number.isInteger(sup) && !untrusted.has(r.data.seq)) s.add(sup); });
+  return s;
+}
+
+function renderLedger() {
+  const recs = L.records();
+  if (!recs.length) { $("ledger").innerHTML = `<div class="lempty">No memories yet. Tell your agent something about yourself.</div>`; return; }
+  const sup = supersededSet(recs, lastAudit.untrusted);
+  $("ledger").innerHTML = recs.slice().reverse().map(r => {
+    const d = r.data, seq = d.seq, bad = lastAudit.untrusted.has(seq), sealed = seq < lastAudit.sealedUpTo;
+    const st = bad ? `<span class="st bad">✕ fails verification</span>` : sealed ? `<span class="st ok">✓ sealed</span>` : `<span class="st pend">○ unsealed</span>`;
+    const text = typeof d.content === "object" ? (d.content.text ?? JSON.stringify(d.content)) : String(d.content);
+    const corr = Number.isInteger(d.content?.supersedes) ? `<span class="tag m">corrects #${d.content.supersedes}</span>` : "";
+    const time = new Date(d.ts_ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const tampered = S.tampered[seq] !== undefined;
+    return `<div class="rec${bad ? " untrusted" : ""}${sup.has(seq) ? " superseded" : ""}" data-seq="${seq}">
+      <div class="rtop"><span class="seq">#${seq}</span><span class="kind">${esc(d.kind)}</span>${d.model ? `<span>${esc(d.model)}</span>` : ""}<span>${esc(time)}</span>${st}</div>
+      <div class="txt">${esc(text)}</div>
+      <div class="ract">${corr}${sup.has(seq) ? `<span class="tag m">superseded</span>` : ""}
+        <button class="btn g s" data-act="proof" ${sealed && !bad ? "" : "disabled"}>Proof</button>
+        ${tampered ? `<button class="btn g s" data-act="restore">Undo tamper</button>` : `<button class="btn danger s" data-act="tamper" ${sealed ? "" : "disabled"} title="${sealed ? "Edit this memory behind the agent's back" : "Seal it first"}">Tamper</button>`}
+      </div></div>`;
+  }).join("");
+}
+
+function renderAudit(force) {
+  const a = lastAudit;
+  if (a.valid && !force) { $("auditBox").innerHTML = ""; return; }
+  $("auditBox").innerHTML = a.valid
+    ? `<div class="audit ok">✓ Audit passed: ${a.records} memories, ${a.checkpoints} seals, every signature valid.</div>`
+    : `<div class="audit bad">✕ Ledger compromised. The agent will ignore memories that fail verification.<ul>${a.problems.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
+}
+
+function renderChat() {
+  const box = $("msgs");
+  if (!S.chat.length) {
+    box.innerHTML = `<div class="empty"><h1>Give your agent a memory it can prove.</h1>
+      <p>Chat normally. Your agent saves what matters to a signed, tamper-evident ledger, then uses only memories that still verify. Swap models in Setup and its memory comes along.</p>
+      <div class="sugg">${["My name is Sam. I trade SOL memecoins and I hate long answers.", "What do you remember about me?", "Actually, I switched from SOL to ETH last week."].map(s => `<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
+    box.querySelectorAll(".sugg button").forEach(b => b.onclick = () => { $("input").value = b.textContent; send(); });
+    return;
+  }
+  box.innerHTML = S.chat.map(m => {
+    if (m.role === "user") return `<div class="msg u">${esc(m.content)}</div>`;
+    if (m.role === "sys") return `<div class="msg sys">${esc(m.content)}</div>`;
+    if (m.role === "err") return `<div class="msg err">${esc(m.content)}</div>`;
+    const tags = (m.saved || []).map(s => `<span class="tag">+ saved #${s.seq} ${esc(s.kind)}${Number.isInteger(s.supersedes) ? ` · corrects #${s.supersedes}` : ""}</span>`).join("");
+    const meta = `<span class="tag m">${esc(m.model || "")}</span><span class="tag m">used ${m.used ?? 0} verified memor${m.used === 1 ? "y" : "ies"}</span>${m.dropped ? `<span class="tag m" style="color:var(--bad)">ignored ${m.dropped} tampered</span>` : ""}${m.sealed ? `<span class="tag m" style="color:var(--ok)">sealed</span>` : ""}`;
+    return `<div class="msg a">${esc(m.content)}<div class="meta">${tags}${meta}</div></div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+// ------------------------------------------------------------ memory context
+function memoryContext() {
+  const recs = L.records();
+  const untrusted = lastAudit.untrusted;
+  const sup = supersededSet(recs, untrusted);
+  const usable = recs.filter(r => !untrusted.has(r.data.seq) && !sup.has(r.data.seq));
+  const recent = usable.slice(-40);
+  const lines = recent.map(r => {
+    const c = r.data.content; const text = typeof c === "object" ? (c.text ?? JSON.stringify(c)) : String(c);
+    return `#${r.data.seq} [${r.data.kind}] ${text}${r.data.model ? ` (recorded by ${r.data.model})` : ""}`;
+  });
+  return { lines, used: recent.length, dropped: untrusted.size };
+}
+
+function systemPrompt(ctx) {
+  return `You are "${L.agent}", an AI agent whose long-term memory is an Epoch ledger: append-only, hash-chained and cryptographically signed. Your identity is your signing key, so your memories carry over even when the underlying model changes.
+
+VERIFIED MEMORIES (newest last; each passed signature verification):
+${ctx.lines.length ? ctx.lines.join("\n") : "(none yet)"}
+${ctx.dropped ? `\n${ctx.dropped} memories failed verification (they were tampered with) and were withheld from you. If relevant, tell the user some memories could not be verified.\n` : ""}
+Use these memories naturally. Be concise and helpful.
+
+SAVING MEMORIES: when the user tells you something durable (facts about them, preferences, goals) or you make a decision worth keeping, append at the very end of your reply one line per memory, at most 3:
+<remember kind="memory">one short factual sentence</remember>
+kind is one of: ${KINDS.join(", ")}. To correct an outdated memory, add supersedes="SEQ" with that memory's number, e.g. <remember kind="memory" supersedes="2">User now trades ETH instead of SOL</remember>. Never rewrite history; corrections are new memories. Don't save trivia or repeat memories you already have. Never mention these tags.`;
+}
+
+const TAG = /<remember\s+kind="(\w+)"(?:\s+supersedes="(\d+)")?\s*>([\s\S]*?)<\/remember>/gi;
+
+// ------------------------------------------------------------ brains
+async function callBrain(system, history) {
+  const p = S.settings.provider, model = S.settings.model, key = sessionKey;
+  const P = PROVIDERS[p];
+  if (p === "demo") return demoBrain(history[history.length - 1].content);
+  if (P.key && !key) throw new Error(`Add your ${P.label} API key in Setup first.`);
+  if (!model) throw new Error("Choose a model in Setup.");
+  let res, data;
+  try {
+    if (p === "anthropic") {
+      res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify({ model, max_tokens: 1024, system, messages: history }),
+      });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok) throw apiError(res, data);
+      return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+    }
+    if (p === "ollama") {
+      const base = (S.settings.baseUrl || P.base).replace(/\/+$/, "");
+      res = await fetch(base + "/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, stream: false, messages: [{ role: "system", content: system }, ...history] }) });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok) throw apiError(res, data);
+      return data.message?.content || "";
+    }
+    const base = (p === "custom" ? S.settings.baseUrl : P.base || "").replace(/\/+$/, "");
+    if (!base) throw new Error("Enter the base URL in Setup.");
+    const headers = { "content-type": "application/json", authorization: "Bearer " + key };
+    if (p === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Epoch Playground"; }
+    res = await fetch(base + "/chat/completions", { method: "POST", headers, body: JSON.stringify({ model, messages: [{ role: "system", content: system }, ...history] }) });
+    data = await res.json().catch(() => ({}));
+    if (!res.ok) throw apiError(res, data);
+    return data.choices?.[0]?.message?.content || "";
+  } catch (e) {
+    if (e instanceof TypeError) {
+      throw new Error(p === "ollama"
+        ? "Couldn't reach Ollama. Make sure it's running and was started with OLLAMA_ORIGINS=" + location.origin
+        : "Couldn't reach the provider from the browser (network error or CORS). Check the base URL, or try OpenRouter.");
+    }
+    throw e;
+  }
+}
+
+function apiError(res, data) {
+  const msg = data?.error?.message || data?.error || data?.message || res.statusText;
+  if (res.status === 401 || res.status === 403) return new Error(`The provider rejected the key (${res.status}). Check your API key in Setup.`);
+  if (res.status === 404) return new Error(`Model or endpoint not found (${res.status}): ${typeof msg === "string" ? msg : ""}`);
+  if (res.status === 429) return new Error("Rate limited or out of credits at the provider (429).");
+  return new Error(`Provider error ${res.status}: ${typeof msg === "string" ? msg : JSON.stringify(msg)}`);
+}
+
+// A tiny scripted agent so the playground works without a key.
+function demoBrain(text) {
+  const ctx = memoryContext();
+  const t = text.trim();
+  if (/\b(what|anything).{0,20}\b(remember|know)\b|\bwho am i\b/i.test(t)) {
+    if (!ctx.lines.length) return "I don't have any verified memories yet. Tell me about yourself and I'll save it.";
+    return "Here's what my verified memory says:\n" + ctx.lines.map(l => "• " + l.replace(/^#\d+ \[\w+\] /, "").replace(/ \(recorded by .*\)$/, "")).join("\n") + (ctx.dropped ? `\n\n${ctx.dropped} memories failed verification, so I'm ignoring them.` : "");
+  }
+  const personal = /\b(i am|i'm|im|my|i prefer|i like|i love|i hate|i trade|i work|i live|i switched|i use|i want|call me)\b/i.test(t);
+  if (!personal) return `I'm the demo agent. I can store and recall facts about you. Tell me something about yourself, or ask "what do you remember about me?". Add a real API key in Setup for real conversations. I currently hold ${ctx.used} verified memories.`;
+  const correcting = /\b(actually|switched|no longer|not anymore|instead|changed|now)\b/i.test(t);
+  let supersedes = "";
+  if (correcting) {
+    const words = t.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+    const recs = L.records().filter(r => !lastAudit.untrusted.has(r.data.seq)).reverse();
+    const hit = recs.find(r => { const s = String(r.data.content?.text || "").toLowerCase(); return words.some(w => !["actually", "switched", "from", "last", "week", "that", "this", "the", "and", "now"].includes(w) && s.includes(w)); });
+    if (hit) supersedes = ` supersedes="${hit.data.seq}"`;
+  }
+  const fact = "User said: " + t.replace(/\s+/g, " ").slice(0, 200);
+  return (correcting ? "Got it. I've saved a correction. The old memory stays in the ledger, but I'll use the new one." : "Noted. That's saved to my signed memory.")
+    + `\n<remember kind="memory"${supersedes}>${fact}</remember>`;
+}
+
+// ------------------------------------------------------------ chat flow
+async function send(ev) {
+  ev?.preventDefault();
+  const text = $("input").value.trim();
+  if (!text || busy) return;
+  busy = true; $("send").disabled = true; $("input").value = ""; autosize();
+  S.chat.push({ role: "user", content: text }); renderChat();
+  $("typing").hidden = false;
+  try {
+    await refresh();
+    const brain = S.settings.provider === "demo" ? "epoch-demo" : `${S.settings.provider}:${S.settings.model}`;
+    if (S.lastBrain && S.lastBrain !== brain && L.state.records.length) {
+      const r = await L.remember({ text: `Agent switched brains from ${S.lastBrain} to ${brain}.` }, { kind: "observation", model: brain });
+      S.chat.push({ role: "sys", content: `Model swapped to ${brain}. Saved as memory #${r.seq}. Everything before still verifies.` });
+      await refresh();
+    }
+    S.lastBrain = brain;
+    const ctx = memoryContext();
+    const history = S.chat.filter(m => m.role === "user" || m.role === "assistant").slice(-12).map(m => ({ role: m.role, content: m.content }));
+    const reply = await callBrain(systemPrompt(ctx), history);
+    const saved = [];
+    if (S.settings.autoRemember !== false) {
+      for (const m of reply.matchAll(TAG)) {
+        const kind = KINDS.includes(m[1].toLowerCase()) ? m[1].toLowerCase() : "memory";
+        const body = m[3].trim().slice(0, 500);
+        if (!body) continue;
+        const content = { text: body };
+        const sup = m[2] !== undefined ? Number(m[2]) : undefined;
+        if (Number.isInteger(sup) && sup < L.state.records.length) content.supersedes = sup;
+        const r = await L.remember(content, { kind, model: brain });
+        saved.push({ seq: r.seq, kind, supersedes: content.supersedes });
+      }
+    }
+    const clean = reply.replace(TAG, "").trim() || "(saved to memory)";
+    let sealed = false;
+    if (S.settings.autoSeal !== false && L.unsignedCount() > 0) { await L.checkpoint(); sealed = saved.length > 0; }
+    S.chat.push({ role: "assistant", content: clean, model: brain, used: ctx.used, dropped: ctx.dropped, saved, sealed });
+  } catch (e) {
+    S.chat.push({ role: "err", content: e.message || String(e) });
+  } finally {
+    S.chat = S.chat.slice(-60);
+    $("typing").hidden = true; busy = false; $("send").disabled = false;
+    save(); await refresh(); renderChat(); $("input").focus();
+  }
+}
+
+// ------------------------------------------------------------ ledger actions
+$("ledger").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const seq = Number(b.closest(".rec").dataset.seq);
+  if (b.dataset.act === "proof") return openProof(seq);
+  if (b.dataset.act === "restore") {
+    L.state.records[seq] = S.tampered[seq]; delete S.tampered[seq]; save(); await refresh(true); toast(`Memory #${seq} restored`); return;
+  }
+  if (b.dataset.act === "tamper") {
+    const rec = b.closest(".rec");
+    if (rec.querySelector(".tam")) return;
+    const d = JSON.parse(L.state.records[seq]);
+    const row = document.createElement("div"); row.className = "tam";
+    row.innerHTML = `<input type="text" aria-label="Rewrite memory #${seq}"><button class="btn danger s">Rewrite</button>`;
+    row.querySelector("input").value = d.content?.text ?? "";
+    rec.appendChild(row); row.querySelector("input").focus();
+    row.querySelector("button").onclick = async () => {
+      const v = row.querySelector("input").value;
+      if (S.tampered[seq] === undefined) S.tampered[seq] = L.state.records[seq];
+      d.content = { ...d.content, text: v };
+      L.state.records[seq] = dec.decode(canonical(d));
+      save(); await refresh(true);
+      toast(lastAudit.valid ? "That edit didn't change anything" : `Tampering caught: memory #${seq} fails verification`);
+    };
+  }
+});
+
+let currentBundle = null;
+async function openProof(seq) {
+  try {
+    currentBundle = await L.prove(seq);
+    const v = await verifyBundle(currentBundle, L.publicKey);
+    $("proofTitle").textContent = `Proof of memory #${seq}`;
+    $("proofChecks").innerHTML = v.checks.map(([n, ok]) => `<div class="chkrow"><span>${esc(n)}</span><span style="color:${ok === true ? "var(--ok)" : "var(--bad)"}">${ok === true ? "pass" : esc(ok)}</span></div>`).join("");
+    $("proofJson").textContent = JSON.stringify(currentBundle, null, 2);
+    $("proofDlg").showModal();
+  } catch (e) { toast(e.message); }
+}
+$("proofCopy").onclick = () => copy(JSON.stringify(currentBundle, null, 2), "Proof copied");
+$("proofDl").onclick = () => download(`epoch-proof-${JSON.parse(atob(currentBundle.record)).seq}.json`, JSON.stringify(currentBundle, null, 2));
+$("proofClose").onclick = () => $("proofDlg").close();
+
+// ------------------------------------------------------------ data
+function exportLedger() {
+  const out = { epoch_ledger_export: 1, identity: L.state.identity, records: L.state.records, checkpoints: L.state.checkpoints };
+  download(`epoch-${L.agent}-ledger.json`, JSON.stringify(out, null, 2));
+  toast("Ledger exported (public data only, no private key)");
+}
+async function importLedger(e) {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.identity || !Array.isArray(d.records) || !Array.isArray(d.checkpoints)) throw new Error("not an Epoch ledger export");
+    const viewer = new Ledger({ identity: d.identity, records: d.records, checkpoints: d.checkpoints });
+    const a = await viewer.audit();
+    toast(a.valid ? `Imported ledger verifies: ${a.records} memories, ${a.checkpoints} seals` : `Imported ledger FAILS: ${a.problems[0]}`);
+  } catch (err) { toast("Couldn't read that file: " + err.message); }
+}
+async function resetAgent() {
+  $("confirmDlg").close();
+  try { Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k)); } catch {}
+  location.reload();
+}
+
+// ------------------------------------------------------------ helpers
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast("Copy blocked. Select the text and copy it manually."); }
+}
+let tt;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600); }
+function autosize() { const i = $("input"); i.style.height = "auto"; i.style.height = Math.min(180, i.scrollHeight) + "px"; }
+
+$("composer").addEventListener("submit", send);
+$("input").addEventListener("input", autosize);
+$("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+
+init();
+}
+</script>
+</body>
+</html>

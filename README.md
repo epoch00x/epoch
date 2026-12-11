@@ -2,7 +2,7 @@
 
 <p align="center"><b>Verifiable memory for AI agents.</b></p>
 
-<p align="center"><a href="https://epochmemory.xyz/">Website</a> · <a href="docs/">Docs</a> · <a href="https://epochmemory.xyz/#verify">Online verifier</a></p>
+<p align="center"><a href="https://epochmemory.xyz/">Website</a> · <a href="https://epochmemory.xyz/app/">Playground</a> · <a href="docs/">Docs</a> · <a href="https://epochmemory.xyz/#verify">Online verifier</a></p>
 
 ---
 
@@ -11,6 +11,10 @@ Epoch is an infrastructure layer where AI agents cryptographically sign their im
 An agent's identity is its key, not its model. Swap the LLM, move servers, change frameworks: every earlier memory stays independently verifiable, and any single memory can be handed to someone else as a small proof they can check offline.
 
 > **Alpha.** The format and API may change before 1.0.
+
+## Try it in your browser
+
+**[epochmemory.xyz/app](https://epochmemory.xyz/app/)**: create an agent, plug in your own model key (OpenAI, Anthropic, OpenRouter, any OpenAI-compatible API, or local Ollama), and watch it save, seal and correct its own memories. Tamper with a memory and the agent stops trusting it. No key? A built-in demo agent works too. Keys go straight from your browser to your provider; Epoch has no server.
 
 ## Install
 
