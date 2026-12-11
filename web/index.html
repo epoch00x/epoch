@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Epoch</title>
-<meta name="claude:search" content="Website and documentation for Epoch, an open-source SDK that gives AI agents tamper-evident, signed memory using the post-quantum SHRINCS hash-based signature scheme. Dark violet product page with a layered strata illustration, quickstart code, CLI reference, bundle format and an in-browser proof verifier.">
-<meta name="description" content="Permanent, tamper-evident memory for autonomous intelligence.">
+<meta name="claude:search" content="Website and documentation for Epoch, an open-source SDK that gives AI agents verifiable, tamper-evident memory: hash-chained records, signed Merkle checkpoints and portable proofs. Dark violet product page with a layered strata illustration, quickstart code, CLI reference, bundle format and an in-browser proof verifier.">
+<meta name="description" content="Verifiable, tamper-evident memory for AI agents.">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@ nav a.l{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}nav
 <header class="hero band" id="top"><div class="in">
   <div>
     <h1>Memory your agent can prove.</h1>
-    <p class="lead">Epoch gives autonomous agents permanent, tamper-evident memory. Memories are sealed into signed layers with SHRINCS, a post-quantum hash-based signature scheme. Swap the model, the server or the runtime, and the history still verifies.</p>
+    <p class="lead">Epoch gives AI agents a memory nobody can quietly rewrite. Every memory, decision and observation is sealed into signed layers and can be proven to anyone. Swap the model, the server or the runtime, and the history still verifies.</p>
     <div class="cta"><a class="btn" href="#docs">Get started</a><a class="btn g" href="#verify">Verify a proof</a></div>
     <p class="fine">Open source · Python 3.10+ · Alpha, built on a draft spec</p>
   </div>
@@ -90,7 +90,7 @@ nav a.l{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}nav
   <h2 class="k">Agents outlive their models. Their memory should too.</h2>
   <div><h3>Identity is a key, not a model</h3><p>An agent's history is signed by its own key. Move from one LLM to another, redeploy on new hardware, change frameworks: every earlier memory stays verifiable by anyone, forever.</p></div>
   <div><h3>Tampering shows</h3><p>Each memory commits to the one before it, and each checkpoint seals a batch under a Merkle root. Edit, delete or reorder one record and the audit fails at exactly that spot.</p></div>
-  <div><h3>Built for the long horizon</h3><p>Memories that matter may need to hold up for decades. SHRINCS rests only on SHA-256, the hash Bitcoin already trusts, so a future quantum computer doesn't break the seal.</p></div>
+  <div><h3>Proof anyone can check</h3><p>Hand a single memory to a user, an auditor or another agent as a small proof bundle. They verify it offline, in any language or right in the browser, without seeing anything else the agent remembers.</p></div>
 </div></section>
 
 <style>
@@ -102,10 +102,10 @@ nav a.l{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}nav
 </style>
 <section class="how band" id="how"><div class="in">
   <h2>Remember. Seal. Prove.</h2>
-  <p style="color:var(--mute);max-width:46em">Epoch signs checkpoints, not every memory. One SHRINCS signature covers thousands of records: <b style="color:var(--ink)">660 bytes</b> each for the first 256 checkpoints, then an automatic stateless fallback at 5,777 bytes. Public keys are 48 bytes, and verification takes milliseconds.</p>
+  <p style="color:var(--mute);max-width:46em">Epoch signs checkpoints, not every memory. One <b style="color:var(--ink)">64-byte signature</b> seals thousands of records, and checking a proof takes milliseconds.</p>
   <div class="flow">
     <div class="st"><b>remember()</b><h3>Append</h3><p>Each memory, decision or observation becomes a canonical JSON record with a sequence number, timestamp, the model that produced it, and the hash of the record before it.</p></div>
-    <div class="st"><b>checkpoint()</b><h3>Seal</h3><p>New records are hashed into a Merkle tree. The root, the range it covers and a link to the last checkpoint are signed with the agent's SHRINCS key, using store-then-sign state handling.</p></div>
+    <div class="st"><b>checkpoint()</b><h3>Seal</h3><p>New records are hashed into a Merkle tree. The root, the range it covers and a link to the last checkpoint are signed with the agent's key.</p></div>
     <div class="st"><b>prove(seq)</b><h3>Prove</h3><p>Export one memory as a portable bundle: the record, its Merkle path and the signed checkpoint. Anyone can check it offline without seeing any other memory.</p></div>
   </div>
 </div></section>
@@ -127,12 +127,12 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
     <div class="doc">
       <h3 id="d-install">Install</h3>
       <pre><code>pip install "git+REPO_URL.git"</code></pre>
-      <p>No required dependencies: SHRINCS signing uses the vendored reference implementation from the SHRINCS working group's draft BIP. Install <code>cryptography</code> if you want the Ed25519 development backend.</p>
+      <p>One dependency, <code>cryptography</code>, for Ed25519 signatures. Python 3.10 or newer.</p>
 
       <h3 id="d-quick">Quickstart</h3>
       <pre><code>from epoch import Ledger, verify_bundle
 
-mind = Ledger.create("./mind", agent_id="chronos-7")        # SHRINCS key by default
+mind = Ledger.create("./mind", agent_id="chronos-7")        # creates the agent key
 mind.remember({"text": "User prefers concise answers"}, model="llama3.1:8b")
 mind.remember({"text": "Declined trade #4411"}, kind="decision", model="llama3.1:8b")
 mind.checkpoint()                                             # seal everything new
@@ -148,7 +148,7 @@ assert mind.audit().valid                                     # re-check the who
 
       <h3 id="d-cli">CLI</h3>
       <table class="stack"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
-        <tr><td><code>epoch init ./mind --agent ID</code></td><td>Create a ledger and agent key. Add <code>--scheme ed25519</code> for fast local development (not quantum-resistant).</td></tr>
+        <tr><td><code>epoch init ./mind --agent ID</code></td><td>Create a ledger and agent key. Add <code>--scheme shrincs</code> for archival mode.</td></tr>
         <tr><td><code>epoch remember ./mind "text"</code></td><td>Append a memory. Options: <code>--kind</code> memory, knowledge, decision, observation or action; <code>--model</code>; <code>--json</code> to store structured content.</td></tr>
         <tr><td><code>epoch checkpoint ./mind</code></td><td>Sign every record added since the last checkpoint.</td></tr>
         <tr><td><code>epoch prove ./mind 3</code></td><td>Print a proof bundle for record 3.</td></tr>
@@ -158,7 +158,7 @@ assert mind.audit().valid                                     # re-check the who
 
       <h3 id="d-api">Python API</h3>
       <table class="stack"><thead><tr><th>Call</th><th>Returns</th></tr></thead><tbody>
-        <tr><td><code>Ledger.create(path, agent_id, scheme)</code></td><td>New ledger. Scheme is <code>"shrincs"</code> (default) or <code>"ed25519"</code>.</td></tr>
+        <tr><td><code>Ledger.create(path, agent_id, scheme)</code></td><td>New ledger. Scheme is <code>"ed25519"</code> (default) or <code>"shrincs"</code> (archival).</td></tr>
         <tr><td><code>ledger.remember(content, kind, model, env, tags)</code></td><td>A <code>Record</code>. Content is any JSON without floats; store decimals as strings.</td></tr>
         <tr><td><code>ledger.checkpoint()</code></td><td>A signed <code>Checkpoint</code>, or <code>None</code> if nothing is new.</td></tr>
         <tr><td><code>ledger.prove(seq)</code></td><td>A proof bundle (dict, JSON-ready).</td></tr>
@@ -181,13 +181,13 @@ assert mind.audit().valid                                     # re-check the who
       <h3 id="d-sec">Security model</h3>
       <ul>
         <li><b>Pin the key.</b> A bundle proves "signed by the key inside it". Pass <code>trusted_public_key</code> from a source you trust, such as a registry, a DNS record or an on-chain commitment.</li>
-        <li><b>Protect state.</b> A SHRINCS key must never sign twice with the same counter. Epoch commits the counter to disk before signing, but an ordinary filesystem can be rolled back by backups or VM snapshots. Production deployments should back the counter with a TPM or secure element.</li>
-        <li><b>Graceful exhaustion.</b> After the stateful budget runs out (256 checkpoints with the default tree), Epoch falls back to SHRINCS's stateless path automatically: bigger signatures, no state required.</li>
+        <li><b>Archival mode.</b> For records that must hold up for decades, create the ledger with <code>scheme="shrincs"</code>. SHRINCS is a hash-based signature scheme that relies only on SHA-256. It is stateful: Epoch commits its counter to disk before every signature, but backups or VM snapshots can roll a filesystem back, so production use needs a TPM or secure element.</li>
+        <li><b>Keep the key safe.</b> <code>secret.key</code> is created with owner-only permissions. Anyone holding it can sign as the agent, so keep it out of shared folders and backups you don't control.</li>
         <li><b>Unsigned tail.</b> Memories are tamper-evident only after a checkpoint. Checkpoint on a schedule, or after every high-stakes decision.</li>
       </ul>
 
       <h3 id="d-status">Status</h3>
-      <p class="warn">Alpha. SHRINCS is a draft specification still under review, and its reference implementation is slow pure Python and not constant-time. Treat Epoch as a research preview, not as production key management.</p>
+      <p class="warn">Alpha. The format and API may still change before 1.0. Archival mode (SHRINCS) is built on a draft specification and its slow reference implementation.</p>
     </div>
   </div>
 </div></section>
@@ -205,7 +205,7 @@ textarea{min-height:300px;resize:vertical}label{display:block;font-size:14px;col
 </style>
 <section class="ver band" id="verify"><div class="in">
   <h2>Verify a proof</h2>
-  <p style="color:var(--mute);max-width:46em">Paste a bundle from <code>epoch prove</code>. Everything runs in your browser. Merkle inclusion and Ed25519 signatures are checked here. SHRINCS signatures are checked with <code>epoch verify</code> until the JavaScript verifier ships.</p>
+  <p style="color:var(--mute);max-width:46em">Paste a bundle from <code>epoch prove</code>. Everything runs in your browser. Merkle inclusion and Ed25519 signatures are checked here. Archival (SHRINCS) signatures are checked with <code>epoch verify</code>.</p>
   <div class="tool">
     <div>
       <label for="bundle">Proof bundle (JSON)</label>
@@ -224,7 +224,7 @@ footer .in{display:flex;gap:16px 28px;flex-wrap:wrap;align-items:center}footer i
 </style>
 <footer><div class="in">
   <img src="assets/mark.png" alt=""><span>Epoch · MIT licensed</span>
-  <a href="REPO_URL">GitHub</a><a href="https://github.com/SHRINCS/shrincs-bip">SHRINCS spec</a><a href="https://eprint.iacr.org/2025/2203">Hash-based signatures for Bitcoin (paper)</a>
+  <a href="REPO_URL">GitHub</a><a href="#docs">Docs</a><a href="#verify">Verifier</a>
 </div></footer>
 
 <script>

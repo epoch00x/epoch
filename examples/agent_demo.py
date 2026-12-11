@@ -1,7 +1,7 @@
 """An agent that changes models mid-life and keeps a verifiable history.
 
-    python examples/agent_demo.py            # SHRINCS (slow keygen with the reference code)
-    python examples/agent_demo.py ed25519    # fast development keys
+    python examples/agent_demo.py            # default (Ed25519)
+    python examples/agent_demo.py shrincs    # archival mode
 """
 import json
 import sys
@@ -9,7 +9,7 @@ import tempfile
 
 from epoch import Ledger, verify_bundle
 
-scheme = sys.argv[1] if len(sys.argv) > 1 else "shrincs"
+scheme = sys.argv[1] if len(sys.argv) > 1 else "ed25519"
 path = tempfile.mkdtemp(prefix="epoch-demo-")
 mind = Ledger.create(path, agent_id="chronos-7", scheme=scheme)
 key = mind.identity["public_key"]

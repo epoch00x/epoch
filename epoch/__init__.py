@@ -1,4 +1,4 @@
-"""Epoch: permanent, tamper-evident memory for autonomous agents.
+"""Epoch: verifiable memory for AI agents.
 
     from epoch import Ledger, verify_bundle
 

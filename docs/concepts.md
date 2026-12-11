@@ -8,7 +8,7 @@ A ledger is a directory holding one agent's signed memory:
 |---|---|
 | `identity.json` | agent id, signature scheme, public key |
 | `secret.key` | signing key, hex, mode 0600. Keep it off shared disks. |
-| `state.json` | SHRINCS state counter (see [security.md](security.md)) |
+| `state.json` | archival-mode (SHRINCS) state counter (see [security.md](security.md)) |
 | `records.jsonl` | one canonical-JSON record per line |
 | `checkpoints.jsonl` | one signed checkpoint per line |
 
@@ -45,7 +45,7 @@ Memories are only tamper-evident once a checkpoint covers them. Good triggers:
 - on a timer, such as hourly
 - at session end or before a model swap
 
-With SHRINCS, each checkpoint uses one stateful signature. The default key has 256 small stateful signatures, then falls back to the stateless path automatically.
+In archival mode (SHRINCS), each checkpoint uses one stateful signature. The default key has 256 small stateful signatures, then falls back to the stateless path automatically.
 
 ## Proof bundles
 

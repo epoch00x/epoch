@@ -5,9 +5,10 @@ individual memories. That keeps stateful hash-based keys like SHRINCS from
 burning through their small-signature budget.
 
 Backends:
-- "shrincs"  : SHRINCS (Blockstream Research draft, post-quantum, hash-based).
-               Stateful fast path + stateless fallback. EXPERIMENTAL.
-- "ed25519"  : classical, NOT quantum-resistant. Development/testing only.
+- "ed25519"  : default. Fast, 64-byte signatures, verifiable in any browser.
+- "shrincs"  : optional archival mode. SHRINCS (draft spec) is hash-based and
+               relies only on SHA-256, for records that must hold up for
+               decades. Stateful fast path + stateless fallback. EXPERIMENTAL.
 
 Every backend signs (context, message) pairs; the context is domain separation
 so a checkpoint signature can never be replayed as something else.
@@ -34,7 +35,7 @@ class Verifier(Protocol):
 
 
 # --------------------------------------------------------------------------
-# Ed25519 (development only)
+# Ed25519 (default)
 # --------------------------------------------------------------------------
 
 class Ed25519Signer:
@@ -73,7 +74,7 @@ def verify_ed25519(public_key: bytes, message: bytes, signature: bytes) -> bool:
 
 
 # --------------------------------------------------------------------------
-# SHRINCS (experimental, post-quantum)
+# SHRINCS (optional archival mode, experimental)
 # --------------------------------------------------------------------------
 
 # Balanced FXMSS tree of depth 8 = 256 small stateful signatures per key,
@@ -141,7 +142,7 @@ VERIFIERS: dict[str, Verifier] = {
     "shrincs": verify_shrincs,
 }
 
-POST_QUANTUM = {"shrincs"}
+HASH_BASED = {"shrincs"}
 
 
 def generate(scheme: str) -> tuple[bytes, bytes]:

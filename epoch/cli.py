@@ -26,7 +26,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("init", help="create a new ledger and agent key")
     s.add_argument("path")
     s.add_argument("--agent", required=True)
-    s.add_argument("--scheme", default="shrincs", choices=["shrincs", "ed25519"])
+    s.add_argument("--scheme", default="ed25519", choices=["ed25519", "shrincs"], help="ed25519 (default, fast) or shrincs (archival, hash-based)")
 
     s = sub.add_parser("remember", help="append a memory")
     s.add_argument("path")
@@ -59,10 +59,8 @@ def main(argv=None) -> int:
 
 def _run(a) -> int:
     if a.cmd == "init":
-        if a.scheme == "ed25519":
-            print("warning: ed25519 is NOT quantum-resistant; use it for development only", file=sys.stderr)
-        else:
-            print("generating SHRINCS key (reference implementation, may take a while)...", file=sys.stderr)
+        if a.scheme == "shrincs":
+            print("generating SHRINCS archival key (experimental reference implementation)...", file=sys.stderr)
         led = Ledger.create(a.path, a.agent, a.scheme)
         print(json.dumps(led.identity, indent=2))
         return 0

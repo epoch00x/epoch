@@ -88,7 +88,7 @@ class Ledger:
     # ---------------------------------------------------------------- setup
 
     @classmethod
-    def create(cls, path: str | os.PathLike, agent_id: str, scheme: str = "shrincs") -> "Ledger":
+    def create(cls, path: str | os.PathLike, agent_id: str, scheme: str = "ed25519") -> "Ledger":
         path = Path(path)
         path.mkdir(parents=True, exist_ok=True)
         if (path / "identity.json").exists():
@@ -103,7 +103,7 @@ class Ledger:
             "agent": agent_id,
             "scheme": scheme,
             "public_key": public.hex(),
-            "post_quantum": scheme in signers.POST_QUANTUM,
+            "hash_based": scheme in signers.HASH_BASED,
             "created_ms": _now_ms(),
         }
         (path / "identity.json").write_text(json.dumps(identity, indent=2))
