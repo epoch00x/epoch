@@ -2,7 +2,7 @@
 
 <p align="center"><b>Verifiable memory for AI agents.</b></p>
 
-<p align="center"><a href="https://epoch00x.github.io/epoch/">Website</a> · <a href="docs/">Docs</a> · <a href="https://epoch00x.github.io/epoch/#verify">Online verifier</a></p>
+<p align="center"><a href="https://epochmemory.xyz/">Website</a> · <a href="docs/">Docs</a> · <a href="https://epochmemory.xyz/#verify">Online verifier</a></p>
 
 ---
 
