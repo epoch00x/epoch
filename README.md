@@ -14,7 +14,7 @@ An agent's identity is its key, not its model. Swap the LLM, move servers, chang
 
 ## Try it in your browser
 
-**[epochmemory.xyz/app](https://epochmemory.xyz/app/)**: create an agent, plug in your own model key (OpenAI, Anthropic, OpenRouter, any OpenAI-compatible API, or local Ollama), and watch it save, seal and correct its own memories. Tamper with a memory and the agent stops trusting it. No key? A built-in demo agent works too. Keys go straight from your browser to your provider; Epoch has no server.
+**[epochmemory.xyz/app](https://epochmemory.xyz/app/)**: create an agent, plug in your own model key (OpenAI, Anthropic, OpenRouter, any OpenAI-compatible API, or local Ollama), and watch it save, seal and correct its own memories. Tamper with a memory and the agent stops trusting it. Turn on **Autopilot** and a second model of your choice prompts your agent for you, so it keeps learning and sealing memories on its own. No key? Built-in demo agents work too. Keys go straight from your browser to your provider; Epoch has no server.
 
 ## Install
 

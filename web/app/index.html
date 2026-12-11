@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Epoch Playground</title>
-<meta name="claude:search" content="Epoch Playground: a live browser app where you create an AI agent with signed, tamper-evident memory, chat with it using your own OpenAI, Anthropic, OpenRouter or local Ollama key, seal memories with Ed25519 signatures, tamper with them to see audits fail, and export proofs. Dark violet three-panel app with setup, chat and memory ledger.">
-<meta name="description" content="Give your AI agent a memory it can prove. Bring your own API key.">
+<meta name="claude:search" content="Epoch Playground: a live browser app where you create an AI agent with signed, tamper-evident memory, chat with it using your own OpenAI, Anthropic, OpenRouter or local Ollama key, let an Autopilot driver model prompt the agent, seal memories with Ed25519 signatures, tamper with them to see audits fail, and export proofs. Dark violet three-panel app with setup, chat and memory ledger.">
+<meta name="description" content="Give your AI agent a memory it can prove. Bring your own API key, or let Autopilot prompt it for you.">
 <link rel="icon" href="../assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -93,6 +93,30 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
   <p class="note" id="brainNote"></p>
 
   <hr>
+  <h2>Autopilot</h2>
+  <p class="sub">Let an AI model of your choice prompt your agent for you.</p>
+  <label class="f" for="dProvider">Driver</label>
+  <select id="dProvider">
+    <option value="demo">Demo driver (no key needed)</option>
+    <option value="openai">OpenAI</option>
+    <option value="anthropic">Anthropic</option>
+    <option value="openrouter">OpenRouter</option>
+    <option value="custom">OpenAI-compatible</option>
+    <option value="ollama">Ollama on this computer</option>
+  </select>
+  <div id="dFields">
+    <label class="f" for="dModel">Driver model</label>
+    <input type="text" id="dModel" list="dModels" spellcheck="false" autocomplete="off"><datalist id="dModels"></datalist>
+    <div id="dUrlWrap"><label class="f" for="dBaseUrl">Base URL</label><input type="url" id="dBaseUrl" spellcheck="false"></div>
+    <div id="dKeyWrap"><label class="f" for="dApiKey">API key</label><input type="password" id="dApiKey" spellcheck="false" autocomplete="off" placeholder="Shared with the agent if same provider"></div>
+  </div>
+  <label class="f" for="dGoal">Goal for the driver</label>
+  <textarea id="dGoal" rows="4"></textarea>
+  <label class="f" for="dTurns">Turns</label>
+  <input type="text" id="dTurns" inputmode="numeric">
+  <div class="row"><button class="btn s" id="autoStart" type="button">Start autopilot</button></div>
+
+  <hr>
   <h2>Options</h2>
   <label class="chk"><input type="checkbox" id="autoSeal" checked>Seal memories after every reply</label>
   <label class="chk"><input type="checkbox" id="autoRemember" checked>Let the agent save what it learns</label>
@@ -110,6 +134,9 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .msgs{flex:1;overflow:auto;padding:20px clamp(14px,3vw,32px);display:flex;flex-direction:column;gap:14px}
 .msg{max-width:760px;padding:12px 16px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.u{align-self:flex-end;background:#2a1f63;border:1px solid #3d2e8a}
+.msg.u.drv{background:#13233a;border-color:#1f3d63}
+.by{display:block;font-size:11.5px;color:#93c5fd;margin-bottom:4px;white-space:normal}
+#dTurns{width:90px}
 .msg.a{align-self:flex-start;background:var(--bg2);border:1px solid var(--line)}
 .msg.sys{align-self:center;background:transparent;border:1px dashed var(--line2);color:var(--mute);font-size:13px;text-align:center}
 .msg.err{align-self:flex-start;border:1px solid #6b2121;color:var(--bad);background:#1a0b0f}
@@ -123,6 +150,8 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .sugg button:hover{border-color:var(--v)}
 .composer{border-top:1px solid var(--line);padding:14px clamp(14px,3vw,32px);display:flex;gap:10px;align-items:flex-end;background:var(--bg)}
 .composer textarea{min-height:48px;max-height:180px;resize:none}
+#autoBtn.on{border-color:#7f1d1d;color:var(--bad)}
+@media(max-width:600px){#autoBtn{padding:0 12px}}
 .typing{color:var(--mute);font-size:13px;padding:0 clamp(14px,3vw,32px) 6px}
 </style>
 <section class="panel on" id="p-chat" aria-label="Chat">
@@ -130,6 +159,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
   <div class="typing" id="typing" hidden>Thinking…</div>
   <form class="composer" id="composer">
     <textarea id="input" rows="1" placeholder="Talk to your agent…" aria-label="Message"></textarea>
+    <button class="btn g" id="autoBtn" type="button" title="Let your driver model prompt the agent">Autopilot</button>
     <button class="btn" id="send" type="submit">Send</button>
   </form>
 </section>
@@ -190,7 +220,9 @@ const PROVIDERS = {
 
 let S = null;          // persisted state
 let L = null;          // Ledger
-let sessionKey = "";   // API key kept only in memory unless the user opts in
+const keys = {};       // API keys per provider, kept only in memory unless the user opts in
+let auto = { running: false, turn: 0, total: 0 };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 let lastAudit = null;
 let busy = false;
 
@@ -198,15 +230,16 @@ let busy = false;
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify({ ...S, ledger: L.state })); } catch {}
 }
-function loadKey() {
-  try { return localStorage.getItem(STORE + ".key." + S.settings.provider) || ""; } catch { return ""; }
+function loadKey(p) {
+  try { return localStorage.getItem(STORE + ".key." + p) || ""; } catch { return ""; }
 }
-function storeKey(v) {
+function storeKey(p, v) {
   try {
-    const k = STORE + ".key." + S.settings.provider;
+    const k = STORE + ".key." + p;
     if (S.settings.rememberKey && v) localStorage.setItem(k, v); else localStorage.removeItem(k);
   } catch {}
 }
+function setKey(p, v) { keys[p] = v; storeKey(p, v); }
 
 async function init() {
   if (!ed25519Supported()) { fatal("This browser can't create Ed25519 keys. Use a recent Chrome, Edge, Firefox or Safari."); return; }
@@ -219,7 +252,9 @@ async function init() {
     S = { chat: [], tampered: {}, settings: { provider: "demo", model: "epoch-demo", baseUrl: "", rememberKey: false, autoSeal: true, autoRemember: true }, lastBrain: null };
   }
   S.settings ||= {}; S.tampered ||= {}; S.chat ||= [];
-  sessionKey = loadKey();
+  S.driver ||= { provider: "demo", model: "epoch-demo-driver", baseUrl: "", turns: 8,
+    goal: "Role-play a new user named Sam who trades crypto. Share a few concrete facts and rules about yourself, later change one of them, and now and then quiz the agent on what it remembers." };
+  for (const p of Object.keys(PROVIDERS)) keys[p] = loadKey(p);
   bindSettings();
   await refresh();
   renderChat();
@@ -244,13 +279,26 @@ function bindSettings() {
     const P = PROVIDERS[S.settings.provider];
     S.settings.model = P.models[0] || "";
     S.settings.baseUrl = P.base || "";
-    sessionKey = loadKey();
     syncBrain(); save(); renderStatus();
   };
   $("model").oninput = e => { S.settings.model = e.target.value.trim(); save(); renderStatus(); };
   $("baseUrl").oninput = e => { S.settings.baseUrl = e.target.value.trim(); save(); };
-  $("apiKey").oninput = e => { sessionKey = e.target.value.trim(); storeKey(sessionKey); renderStatus(); };
-  $("rememberKey").onchange = e => { S.settings.rememberKey = e.target.checked; storeKey(sessionKey); save(); };
+  $("apiKey").oninput = e => { setKey(S.settings.provider, e.target.value.trim()); syncDriver(); renderStatus(); };
+  $("rememberKey").onchange = e => { S.settings.rememberKey = e.target.checked; for (const p in keys) storeKey(p, keys[p]); save(); };
+  $("dProvider").onchange = e => {
+    const P = PROVIDERS[e.target.value];
+    S.driver.provider = e.target.value;
+    S.driver.model = e.target.value === "demo" ? "epoch-demo-driver" : (P.models[0] || "");
+    S.driver.baseUrl = P.base || "";
+    syncDriver(); save();
+  };
+  $("dModel").oninput = e => { S.driver.model = e.target.value.trim(); save(); };
+  $("dBaseUrl").oninput = e => { S.driver.baseUrl = e.target.value.trim(); save(); };
+  $("dApiKey").oninput = e => { setKey(S.driver.provider, e.target.value.trim()); syncBrain(); };
+  $("dGoal").oninput = e => { S.driver.goal = e.target.value; save(); };
+  $("dTurns").oninput = e => { const n = parseInt(e.target.value, 10); if (n > 0) { S.driver.turns = Math.min(50, n); save(); } };
+  $("autoStart").onclick = toggleAutopilot;
+  $("autoBtn").onclick = toggleAutopilot;
   $("autoSeal").checked = S.settings.autoSeal !== false;
   $("autoSeal").onchange = e => { S.settings.autoSeal = e.target.checked; save(); };
   $("autoRemember").checked = S.settings.autoRemember !== false;
@@ -263,7 +311,22 @@ function bindSettings() {
   $("sealBtn").onclick = async () => { const cp = await L.checkpoint(); save(); await refresh(); toast(cp ? `Sealed memories #${cp.first_seq}–#${cp.last_seq}` : "Nothing new to seal"); };
   $("auditBtn").onclick = async () => { await refresh(true); toast(lastAudit.valid ? "Audit passed" : "Audit found tampering"); };
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-  syncBrain();
+  syncBrain(); syncDriver();
+}
+
+function syncDriver() {
+  const D = S.driver, P = PROVIDERS[D.provider] || PROVIDERS.demo;
+  $("dProvider").value = D.provider;
+  $("dModel").value = D.model || P.models[0] || "";
+  $("dModels").innerHTML = P.models.map(m => `<option value="${esc(m)}">`).join("");
+  $("dFields").hidden = D.provider === "demo";
+  $("dUrlWrap").hidden = !P.url;
+  $("dBaseUrl").value = D.baseUrl || P.base || "";
+  $("dBaseUrl").placeholder = D.provider === "ollama" ? "http://localhost:11434" : "https://api.example.com/v1";
+  $("dKeyWrap").hidden = !P.key;
+  $("dApiKey").value = keys[D.provider] || "";
+  if (document.activeElement !== $("dGoal")) $("dGoal").value = D.goal || "";
+  if (document.activeElement !== $("dTurns")) $("dTurns").value = D.turns || 8;
 }
 
 function syncBrain() {
@@ -276,7 +339,7 @@ function syncBrain() {
   $("baseUrl").value = S.settings.baseUrl || P.base || "";
   $("baseUrl").placeholder = S.settings.provider === "ollama" ? "http://localhost:11434" : "https://api.example.com/v1";
   $("keyWrap").hidden = !P.key;
-  $("apiKey").value = sessionKey;
+  $("apiKey").value = keys[S.settings.provider] || "";
   $("rememberKey").checked = !!S.settings.rememberKey;
   $("brainNote").textContent = P.note + (P.key ? " Your key never touches an Epoch server: there isn't one." : "");
 }
@@ -307,6 +370,7 @@ function renderStatus() {
     a.valid ? `<span class="pill ok"><span class="dot"></span>Ledger intact</span>` : `<span class="pill bad"><span class="dot"></span>Tampering detected</span>`,
   ];
   if (a.models.length > 1) pills.push(`<span class="pill">Models used <b>${a.models.length}</b></span>`);
+  if (auto.running) pills.push(`<span class="pill ok"><span class="dot"></span>Autopilot · turn ${auto.turn}/${auto.total}</span>`);
   $("status").innerHTML = pills.join("");
   $("pubkey").textContent = L.publicKey;
   $("sealBtn").textContent = a.unsigned ? `Seal ${a.unsigned} memor${a.unsigned === 1 ? "y" : "ies"}` : "Seal now";
@@ -353,12 +417,16 @@ function renderChat() {
   if (!S.chat.length) {
     box.innerHTML = `<div class="empty"><h1>Give your agent a memory it can prove.</h1>
       <p>Chat normally. Your agent saves what matters to a signed, tamper-evident ledger, then uses only memories that still verify. Swap models in Setup and its memory comes along.</p>
-      <div class="sugg">${["My name is Sam. I trade SOL memecoins and I hate long answers.", "What do you remember about me?", "Actually, I switched from SOL to ETH last week."].map(s => `<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
-    box.querySelectorAll(".sugg button").forEach(b => b.onclick = () => { $("input").value = b.textContent; send(); });
+      <div class="sugg">${["My name is Sam. I trade SOL memecoins and I hate long answers.", "What do you remember about me?", "Actually, I switched from SOL to ETH last week."].map(s => `<button type="button">${esc(s)}</button>`).join("")}
+      <button type="button" id="emptyAuto" style="border-color:var(--v);color:var(--v2)">Or hit Autopilot: let a model prompt your agent for you</button></div></div>`;
+    box.querySelectorAll(".sugg button:not(#emptyAuto)").forEach(b => b.onclick = () => { $("input").value = b.textContent; send(); });
+    $("emptyAuto").onclick = toggleAutopilot;
     return;
   }
   box.innerHTML = S.chat.map(m => {
-    if (m.role === "user") return `<div class="msg u">${esc(m.content)}</div>`;
+    if (m.role === "user") return m.by
+      ? `<div class="msg u drv"><span class="by">Autopilot · ${esc(m.by)}</span>${esc(m.content)}</div>`
+      : `<div class="msg u">${esc(m.content)}</div>`;
     if (m.role === "sys") return `<div class="msg sys">${esc(m.content)}</div>`;
     if (m.role === "err") return `<div class="msg err">${esc(m.content)}</div>`;
     const tags = (m.saved || []).map(s => `<span class="tag">+ saved #${s.seq} ${esc(s.kind)}${Number.isInteger(s.supersedes) ? ` · corrects #${s.supersedes}` : ""}</span>`).join("");
@@ -398,12 +466,30 @@ kind is one of: ${KINDS.join(", ")}. To correct an outdated memory, add supersed
 const TAG = /<remember\s+kind="(\w+)"(?:\s+supersedes="(\d+)")?\s*>([\s\S]*?)<\/remember>/gi;
 
 // ------------------------------------------------------------ brains
-async function callBrain(system, history) {
-  const p = S.settings.provider, model = S.settings.model, key = sessionKey;
+const agentCfg = () => ({ provider: S.settings.provider, model: S.settings.model, baseUrl: S.settings.baseUrl });
+const driverCfg = () => ({ provider: S.driver.provider, model: S.driver.model, baseUrl: S.driver.baseUrl });
+const driverLabel = () => S.driver.provider === "demo" ? "demo driver" : `${S.driver.provider}:${S.driver.model}`;
+
+// Anthropic and some others need strictly alternating turns that start with the user.
+function normalize(history, opener) {
+  const out = [];
+  for (const m of history) {
+    if (!m.content) continue;
+    if (out.length && out[out.length - 1].role === m.role) out[out.length - 1].content += "\n\n" + m.content;
+    else out.push({ role: m.role, content: m.content });
+  }
+  if (!out.length || out[0].role !== "user") out.unshift({ role: "user", content: opener });
+  return out;
+}
+
+async function callModel(cfg, system, history, role) {
+  const p = cfg.provider, model = cfg.model, key = keys[p] || "";
   const P = PROVIDERS[p];
-  if (p === "demo") return demoBrain(history[history.length - 1].content);
-  if (P.key && !key) throw new Error(`Add your ${P.label} API key in Setup first.`);
-  if (!model) throw new Error("Choose a model in Setup.");
+  if (p === "demo") return role === "driver" ? demoDriver() : demoBrain(history[history.length - 1].content);
+  history = normalize(history, role === "driver" ? "Write your first message to the agent." : "Hello.");
+  const who = role === "driver" ? "driver" : "agent";
+  if (P.key && !key) throw new Error(`Add your ${P.label} API key for the ${who} in Setup first.`);
+  if (!model) throw new Error(`Choose a model for the ${who} in Setup.`);
   let res, data;
   try {
     if (p === "anthropic") {
@@ -417,13 +503,13 @@ async function callBrain(system, history) {
       return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
     }
     if (p === "ollama") {
-      const base = (S.settings.baseUrl || P.base).replace(/\/+$/, "");
+      const base = (cfg.baseUrl || P.base).replace(/\/+$/, "");
       res = await fetch(base + "/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, stream: false, messages: [{ role: "system", content: system }, ...history] }) });
       data = await res.json().catch(() => ({}));
       if (!res.ok) throw apiError(res, data);
       return data.message?.content || "";
     }
-    const base = (p === "custom" ? S.settings.baseUrl : P.base || "").replace(/\/+$/, "");
+    const base = (p === "custom" ? cfg.baseUrl : P.base || "").replace(/\/+$/, "");
     if (!base) throw new Error("Enter the base URL in Setup.");
     const headers = { "content-type": "application/json", authorization: "Bearer " + key };
     if (p === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Epoch Playground"; }
@@ -453,11 +539,11 @@ function apiError(res, data) {
 function demoBrain(text) {
   const ctx = memoryContext();
   const t = text.trim();
-  if (/\b(what|anything).{0,20}\b(remember|know)\b|\bwho am i\b/i.test(t)) {
+  if (/\b(what|anything).{0,30}\b(remember|know)\b|\bwho am i\b|\bquick check\b/i.test(t)) {
     if (!ctx.lines.length) return "I don't have any verified memories yet. Tell me about yourself and I'll save it.";
     return "Here's what my verified memory says:\n" + ctx.lines.map(l => "• " + l.replace(/^#\d+ \[\w+\] /, "").replace(/ \(recorded by .*\)$/, "")).join("\n") + (ctx.dropped ? `\n\n${ctx.dropped} memories failed verification, so I'm ignoring them.` : "");
   }
-  const personal = /\b(i am|i'm|im|my|i prefer|i like|i love|i hate|i trade|i work|i live|i switched|i use|i want|call me)\b/i.test(t);
+  const personal = /\b(i am|i'm|im|my|i prefer|i like|i love|i hate|i trade|i work|i live|i switched|i use|i want|i never|i always|i review|remember that|call me)\b/i.test(t);
   if (!personal) return `I'm the demo agent. I can store and recall facts about you. Tell me something about yourself, or ask "what do you remember about me?". Add a real API key in Setup for real conversations. I currently hold ${ctx.used} verified memories.`;
   const correcting = /\b(actually|switched|no longer|not anymore|instead|changed|now)\b/i.test(t);
   let supersedes = "";
@@ -476,10 +562,18 @@ function demoBrain(text) {
 async function send(ev) {
   ev?.preventDefault();
   const text = $("input").value.trim();
-  if (!text || busy) return;
-  busy = true; $("send").disabled = true; $("input").value = ""; autosize();
-  S.chat.push({ role: "user", content: text }); renderChat();
-  $("typing").hidden = false;
+  if (!text || busy || auto.running) return;
+  $("input").value = ""; autosize();
+  await agentTurn(text);
+  $("input").focus();
+}
+
+// One exchange: a message in (from you or the autopilot driver), the agent's reply out,
+// memories saved and sealed.
+async function agentTurn(text, by) {
+  busy = true; setAutoUI();
+  S.chat.push(by ? { role: "user", content: text, by } : { role: "user", content: text }); renderChat();
+  $("typing").textContent = "Agent is thinking…"; $("typing").hidden = false;
   try {
     await refresh();
     const brain = S.settings.provider === "demo" ? "epoch-demo" : `${S.settings.provider}:${S.settings.model}`;
@@ -491,7 +585,7 @@ async function send(ev) {
     S.lastBrain = brain;
     const ctx = memoryContext();
     const history = S.chat.filter(m => m.role === "user" || m.role === "assistant").slice(-12).map(m => ({ role: m.role, content: m.content }));
-    const reply = await callBrain(systemPrompt(ctx), history);
+    const reply = await callModel(agentCfg(), systemPrompt(ctx), history, "agent");
     const saved = [];
     if (S.settings.autoRemember !== false) {
       for (const m of reply.matchAll(TAG)) {
@@ -501,7 +595,7 @@ async function send(ev) {
         const content = { text: body };
         const sup = m[2] !== undefined ? Number(m[2]) : undefined;
         if (Number.isInteger(sup) && sup < L.state.records.length) content.supersedes = sup;
-        const r = await L.remember(content, { kind, model: brain });
+        const r = await L.remember(content, { kind, model: brain, env: by ? { prompted_by: by } : undefined });
         saved.push({ seq: r.seq, kind, supersedes: content.supersedes });
       }
     }
@@ -509,13 +603,92 @@ async function send(ev) {
     let sealed = false;
     if (S.settings.autoSeal !== false && L.unsignedCount() > 0) { await L.checkpoint(); sealed = saved.length > 0; }
     S.chat.push({ role: "assistant", content: clean, model: brain, used: ctx.used, dropped: ctx.dropped, saved, sealed });
+    return true;
   } catch (e) {
     S.chat.push({ role: "err", content: e.message || String(e) });
+    return false;
   } finally {
-    S.chat = S.chat.slice(-60);
-    $("typing").hidden = true; busy = false; $("send").disabled = false;
-    save(); await refresh(); renderChat(); $("input").focus();
+    S.chat = S.chat.slice(-80);
+    $("typing").hidden = true; busy = false;
+    save(); await refresh(); renderChat(); setAutoUI();
   }
+}
+
+// ------------------------------------------------------------ autopilot
+// A second model (the driver) writes the agent's prompts. It sees the conversation
+// from the user's side, with roles flipped, and works toward the goal you set.
+function driverPrompt(n, total) {
+  const ctx = memoryContext();
+  return `You are the "driver" for an AI agent called "${L.agent}". You write the messages the agent receives, as if you were its user.
+
+YOUR GOAL: ${S.driver.goal || "Help the agent build a useful memory about you."}
+
+The agent saves important facts to a signed, tamper-evident memory ledger. Help it build a useful memory: share concrete facts, preferences and decisions; now and then update something said earlier so it must correct its memory; sometimes ask what it remembers to test it. The agent currently holds ${ctx.used} verified memories.
+
+Write ONLY your next message to the agent: 1 to 3 short sentences, no labels, no quotation marks. This is turn ${n} of ${total}.`;
+}
+
+function driverHistory() {
+  return S.chat.filter(m => m.role === "user" || m.role === "assistant").slice(-16)
+    .map(m => ({ role: m.role === "user" ? "assistant" : "user", content: m.content }));
+}
+
+const DEMO_SCRIPT = [
+  "Hi! I'm Sam. I trade SOL memecoins, mostly small caps.",
+  "My rule: I never put more than 2% of my portfolio into one coin.",
+  "I hate long answers, so keep it short with me.",
+  "What do you remember about me so far?",
+  "Actually, I switched from SOL to ETH last week.",
+  "My new rule: no trades after midnight.",
+  "Quick check: what do you know about how I trade now?",
+  "Thanks. Remember that I review my trades every Sunday.",
+];
+function demoDriver() { return DEMO_SCRIPT[(auto.turn - 1) % DEMO_SCRIPT.length]; }
+
+function setAutoUI() {
+  const on = auto.running, stopping = !!auto.stopping;
+  $("autoBtn").disabled = $("autoStart").disabled = stopping;
+  if (stopping) { $("autoBtn").textContent = "Stopping…"; $("autoStart").textContent = "Stopping after this turn…"; $("send").disabled = true; return; }
+  $("autoBtn").textContent = on ? "Stop" : "Autopilot";
+  $("autoBtn").classList.toggle("on", on);
+  $("autoStart").textContent = on ? "Stop autopilot" : "Start autopilot";
+  $("autoStart").className = on ? "btn danger s" : "btn s";
+  $("send").disabled = on || busy;
+  $("input").disabled = on;
+  $("input").placeholder = on ? "Autopilot is driving. Press Stop to take over." : "Talk to your agent…";
+}
+
+async function toggleAutopilot() {
+  if (auto.running) { auto.running = false; auto.stopping = true; setAutoUI(); return; }
+  if (auto.stopping) return;
+  if (busy) return;
+  const total = Math.max(1, Math.min(50, parseInt($("dTurns").value, 10) || S.driver.turns || 8));
+  S.driver.turns = total;
+  auto = { running: true, turn: 0, total };
+  showTab("chat"); setAutoUI();
+  S.chat.push({ role: "sys", content: `Autopilot on: ${driverLabel()} will prompt your agent for ${total} turns.` });
+  renderChat(); renderStatus();
+  let done = 0;
+  try {
+    for (let i = 1; i <= total && auto.running; i++) {
+      auto.turn = i; renderStatus();
+      $("typing").textContent = `${driverLabel()} is writing turn ${i} of ${total}…`; $("typing").hidden = false;
+      let msg = await callModel(driverCfg(), driverPrompt(i, total), driverHistory(), "driver");
+      msg = String(msg || "").replace(TAG, "").trim().replace(/^["“']+|["”']+$/g, "").slice(0, 800);
+      if (!auto.running) break;
+      if (!msg) throw new Error("the driver model returned an empty message.");
+      const ok = await agentTurn(msg, driverLabel());
+      done = i;
+      if (!ok) break;
+      if (i < total && auto.running) await sleep(900);
+    }
+  } catch (e) {
+    S.chat.push({ role: "err", content: "Autopilot stopped: " + (e.message || e) });
+  }
+  auto.running = false; auto.stopping = false;
+  $("typing").hidden = true;
+  S.chat.push({ role: "sys", content: `Autopilot finished after ${done} turn${done === 1 ? "" : "s"}. ${lastAudit.records} memories, ${lastAudit.sealedUpTo} sealed.` });
+  save(); setAutoUI(); renderChat(); renderStatus();
 }
 
 // ------------------------------------------------------------ ledger actions
