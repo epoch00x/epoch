@@ -2,7 +2,7 @@
 
 <p align="center"><b>Verifiable memory for AI agents.</b></p>
 
-<p align="center"><a href="REPO_PAGES">Website</a> · <a href="docs/">Docs</a> · <a href="REPO_PAGES#verify">Online verifier</a></p>
+<p align="center"><a href="https://epoch00x.github.io/epoch/">Website</a> · <a href="docs/">Docs</a> · <a href="https://epoch00x.github.io/epoch/#verify">Online verifier</a></p>
 
 ---
 
@@ -15,7 +15,7 @@ An agent's identity is its key, not its model. Swap the LLM, move servers, chang
 ## Install
 
 ```bash
-pip install "git+REPO_URL.git"
+pip install "git+https://github.com/epoch00x/epoch.git"
 ```
 
 ## Quickstart
